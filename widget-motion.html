@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Widget motion mockups</title>
+<style>
+/* Tokens: themes/default.json, "Default Dark", as in mockups/npcs.html. ?f=1..4 shows one frame alone. */
+:root{color-scheme:dark;--bg:#0a0a0a;--fg:#fafafa;--soft:#d4d4d4;--mut:#8f8f8f;--line:#262626;--sec:#171717;--blue:#3b82f6;--green:#22c55e;--red:#ef4444;--yellow:#eab308}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.4 Arial,Helvetica,sans-serif}
+section{width:1200px;height:760px;padding:16px 20px;overflow:hidden}
+h2{font-size:15px;margin:0 0 10px}
+.win{position:relative;width:1160px;height:696px;border:1px solid #333;border-radius:8px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.row{display:flex;min-height:0}.col{display:flex;flex-direction:column;min-height:0;min-width:0}.sp{flex:1}
+.bar{display:flex;align-items:center;gap:6px;height:36px;flex:none;padding:0 8px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;background:var(--sec);flex:none;border-bottom:1px solid var(--line)}.tabs span{padding:5px 12px;color:var(--mut)}.tabs .on{background:var(--bg);color:var(--fg)}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:24px;min-width:24px;padding:0 8px;border:1px solid var(--line);border-radius:5px;white-space:nowrap}
+.pri{background:#fafafa;color:#171717;border-color:#fafafa}.rec{border-color:var(--red);color:var(--red);background:#2a1111}
+.mut{color:var(--mut)}
+.side{width:230px;border-right:1px solid var(--line)}.right{width:280px;border-left:1px solid var(--line)}
+.tree div{padding:3px 8px;white-space:nowrap}.tree .on{background:#1e3a5f}
+.canvas{flex:1;position:relative;background:#111214;overflow:hidden}
+.screen{position:absolute;left:28px;top:36px;width:594px;height:334px;background:linear-gradient(#1b2635,#33404f 60%,#20242a 60%,#15171a);outline:1px solid #444}
+.banner{position:absolute;left:0;right:0;top:0;padding:5px 10px;background:#3a2a05;color:#fde68a;font-size:12px}
+.lt{position:absolute;left:40px;bottom:46px;width:300px;height:66px;background:#0b1220e6;border-radius:8px;border-left:6px solid var(--blue);padding:10px 14px}
+.lt b{display:block;font-size:20px}.ghost{opacity:.22;left:-190px}
+.sel{outline:1.5px solid var(--blue);outline-offset:3px}
+.sec{padding:6px 10px;border-bottom:1px solid var(--line)}.sec h4{margin:0 0 6px;font-size:12px;color:var(--mut)}
+.f{display:flex;align-items:center;gap:6px;margin:4px 0}.f label{width:80px;color:var(--soft)}.f i{flex:1;background:var(--sec);border:1px solid var(--line);border-radius:4px;padding:2px 6px;font-style:normal}
+.k{width:11px;height:11px;transform:rotate(45deg);border:1.5px solid var(--mut);flex:none}.k.full{background:var(--yellow);border-color:var(--yellow)}.k.has{border-color:var(--yellow)}
+.tl{height:260px;flex:none;border-top:1px solid var(--line)}
+.names{width:230px;border-right:1px solid var(--line)}.names div{height:24px;padding:3px 8px;border-bottom:1px solid #1a1a1a;white-space:nowrap}.names .t{padding-left:26px;color:var(--soft)}
+.lanes{flex:1;position:relative}.lane{height:24px;border-bottom:1px solid #1a1a1a;position:relative}
+.ruler{height:24px;position:relative;border-bottom:1px solid var(--line);color:var(--mut);font-size:11px}.ruler span{position:absolute;top:4px;border-left:1px solid #444;padding-left:3px;height:20px}
+.key{position:absolute;top:6px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:var(--yellow)}.key.on{background:#fff;outline:2px solid var(--blue)}
+.span{position:absolute;top:10px;height:2px;background:#6b5a14}
+.head{position:absolute;top:0;bottom:0;width:2px;background:var(--blue);z-index:2}
+.flag{position:absolute;top:2px;background:#14532d;color:#bbf7d0;border-radius:3px;padding:0 5px;font-size:11px;line-height:18px;z-index:3}
+.pop{position:absolute;background:var(--sec);border:1px solid #3a3a3a;border-radius:6px;box-shadow:0 8px 28px #000c;z-index:5}
+.it{padding:5px 12px;white-space:nowrap}.it.on{background:#303030}
+.graph{flex:1;position:relative;background:radial-gradient(#222 1px,transparent 1px) 0 0/22px 22px}
+.node{position:absolute;width:215px;background:var(--sec);border:1px solid #3a3a3a;border-radius:7px;overflow:hidden}
+.node h5{margin:0;padding:6px 10px;font-size:13px;background:#1e3a5f}.node.ev h5{background:#5b1d1d}.node div{padding:4px 10px;display:flex;justify-content:space-between;gap:8px}
+.pin{color:var(--soft)}.val{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 6px}
+.shade{position:absolute;inset:0;background:#000a;z-index:4}
+.dlg{left:330px;top:90px;width:500px;padding:18px 20px;background:var(--bg)}.dlg h3{margin:0 0 12px;font-size:15px}.dlg .f{margin:8px 0}.dlg label{width:110px}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.track{height:6px;background:#333;border-radius:3px;margin-top:8px}.track i{display:block;width:62%;height:100%;background:var(--blue);border-radius:3px}
+</style>
+</head>
+<body>
+<script>
+const X = t => (t / 1.6 * 860 + 20) + 'px';
+const tabs = (list, on) => `<div class="tabs">${list.map(t => `<span class="${t === on ? 'on' : ''}">${t}</span>`).join('')}</div>`;
+const bar = `<div class="bar"><b>LowerThird.widget</b><span class="mut">saved</span><span class="sp"></span><span class="b">Undo</span><span class="b">Redo</span><span class="b">Export…</span><span class="b pri">Save</span></div>`;
+const hierarchy = `<div class="col side">${tabs(['Hierarchy','Palette','Widgets'],'Hierarchy')}<div class="tree">
+<div>▾ Root <span class="mut">Canvas</span></div><div class="on">&nbsp;&nbsp;▾ Card <span class="mut">Border</span></div><div>&nbsp;&nbsp;&nbsp;&nbsp;Name <span class="mut">Text</span></div><div>&nbsp;&nbsp;&nbsp;&nbsp;Title <span class="mut">Text</span></div></div></div>`;
+const canvas = (banner, mid) => `<div class="col sp">${tabs(['Designer'],'Designer')}<div class="canvas">
+<div class="screen">${mid ? '<div class="lt ghost"></div>' : ''}<div class="lt sel" style="${mid ? 'left:14px' : ''}"><b>Ada Okafor</b><span class="mut">Lead level designer</span></div></div>${banner ? `<div class="banner">${banner}</div>` : ''}</div></div>`;
+const field = (label, a, b, k = '') => `<div class="f"><label>${label}</label><i>${a}</i>${b !== null ? `<i>${b}</i>` : ''}<span class="k ${k}"></span></div>`;
+const details = `<div class="col right">${tabs(['Details'],'Details')}
+<div class="sec"><h4>Appearance</h4>${field('Opacity','0.93',null,'full')}${field('Background','#0B1220E6',null)}</div>
+<div class="sec"><h4>Render transform</h4>${field('Translation','-26','0','full')}${field('Scale','1','1')}${field('Pivot','0.5','0.5')}${field('Rotation','0°',null)}</div>
+<div class="sec mut">◆ key at the playhead<br>◇ not animated</div></div>`;
+const lane = (keys, on) => `<div class="lane">${keys.length > 1 ? `<span class="span" style="left:${X(keys[0])};width:${(keys.at(-1) - keys[0]) / 1.6 * 860}px"></span>` : ''}${keys.map(k => `<span class="key ${k === on ? 'on' : ''}" style="left:${X(k)}"></span>`).join('')}</div>`;
+const timeline = (sel) => `<div class="col tl">${tabs(['Timeline','Parameters','Issues'],'Timeline')}
+<div class="bar"><span class="b">Intro ▾</span><span class="b">+</span><span class="b">⏮</span><span class="b">▶</span><span class="b">⏭</span><span class="b">0.50 s</span><span class="mut">of 1.60 s</span><span class="b">Once ▾</span><span class="b">Game time ▾</span><span class="sp"></span><span class="b">+ Marker</span><span class="b rec">● Auto Key</span></div>
+<div class="row sp"><div class="col names"><div class="mut">Tracks</div><div>▾ Card</div><div class="t">Translation</div><div class="t">Opacity</div><div>▾ Name</div><div class="t">Translation</div><div>▾ Title</div><div class="t">Opacity</div></div>
+<div class="lanes"><div class="ruler">${[0,.2,.4,.6,.8,1,1.2,1.4,1.6].map(t => `<span style="left:${X(t)}">${t.toFixed(1)}</span>`).join('')}</div>
+<div class="lane"></div>${lane([0,.5,.7], sel)}${lane([0,.4])}<div class="lane"></div>${lane([.3,.9])}<div class="lane"></div>${lane([.6,1.1])}
+<span class="flag" style="left:${X(.7)}">landed</span><span class="head" style="left:${X(.5)}"></span></div></div></div>`;
+const editor = (sel, banner, over = '') => `<div class="win">${bar}<div class="row sp">${hierarchy}${canvas(banner, true)}${details}</div>${timeline(sel)}${over}</div>`;
+
+const node = (x, y, title, rows, cls = '') => `<div class="node ${cls}" style="left:${x}px;top:${y}px"><h5>${title}</h5>${rows.map(([l, r]) => `<div><span class="pin">${l}</span><span>${r}</span></div>`).join('')}</div>`;
+const wires = d => `<svg width="1160" height="660" style="position:absolute;inset:0" fill="none" stroke="#d4d4d4" stroke-width="2">${d.map(p => `<path d="${p}"/>`).join('')}</svg>`;
+
+const frames = [
+['1. Timeline panel: tracks, keys and markers beside the existing widget editor', editor(.5, 'Showing “Intro” at 0.50 s, not the layout. Press Esc for the layout.')],
+['2. Easing belongs to the segment after a key', editor(0, 'Showing “Intro” at 0.50 s, not the layout. Press Esc for the layout.',
+ `<div class="pop" style="left:262px;top:236px;width:200px;padding:4px"><div class="it mut">Ease to the next key</div><div class="it">Linear</div><div class="it">Step</div><div class="it">In cubic</div><div class="it on">Out cubic ✓</div><div class="it">In-out cubic</div><div class="it">Out back</div><div class="it">Out elastic</div><div class="it mut">More…</div></div>`)],
+['3. Blueprint: play an animation and react to a marker', `<div class="win">${tabs(['HudClass · Event Graph'],'HudClass · Event Graph')}<div class="graph">
+${wires(['M255 116 C300 116 300 116 340 116','M255 326 C300 326 300 326 340 326','M255 462 C300 462 300 462 340 462'])}
+${node(40,70,'On Play Clicked',[['','exec ▶']],'ev')}${node(340,70,'Play Animation',[['▶ in','out ▶'],['● Widget',''],['Animation','<span class="val">Intro ▾</span>']])}
+${node(40,280,'On Intro: landed',[['','exec ▶']],'ev')}${node(340,280,'Set Title',[['▶ in','out ▶'],['● Widget',''],['Value','<span class="val">Lead level designer</span>']])}
+${node(40,416,'On Intro Finished',[['','exec ▶']],'ev')}${node(340,416,'Play Animation',[['▶ in','out ▶'],['● Widget',''],['Animation','<span class="val">Idle ▾</span>']])}
+<div class="pop" style="left:660px;top:70px;width:300px;padding:4px"><div class="it mut">WidgetComponent · LowerThird</div><div class="it">Play Animation</div><div class="it">Pause Animation</div><div class="it">Stop Animation</div><div class="it">Seek Animation</div><div class="it">Set Animation Speed</div><div class="it on">On Intro: landed</div><div class="it">On Intro Finished</div></div></div></div>`],
+['4. Export runs as an editor task', editor(.5, '', `<div class="shade"></div><div class="pop dlg"><h3>Export animation</h3>
+<div class="f"><label>Animation</label><i>Intro (0.00 to 1.60 s)</i></div><div class="f"><label>Format</label><i>WebM (VP9) ▾</i></div><div class="f"><label>Size</label><i>1920</i><i>1080</i></div><div class="f"><label>Frames per second</label><i>60</i></div><div class="f"><label>Background</label><i>Transparent ▾</i></div><div class="f"><label>Save as</label><i>Exports/lower_third_intro.webm</i></div>
+<div class="mut" style="margin-top:10px">96 frames. The 3D scene behind the widget is not included.</div><div class="acts"><span class="b">Close</span><span class="b pri">Export</span></div></div>
+<div class="pop" style="right:14px;bottom:14px;width:330px;padding:10px 14px;z-index:6"><b>Exporting lower_third_intro.webm</b><div class="mut">Frame 60 of 96 · Tasks window has the log</div><div class="track"><i></i></div><div class="acts" style="margin-top:8px"><span class="b">Cancel</span></div></div>`)]
+];
+const only = Number(new URLSearchParams(location.search).get('f'));
+document.body.innerHTML = frames.map(([title, html], i) => !only || only === i + 1 ? `<section><h2>${title}</h2>${html}</section>` : '').join('');
+</script>
+</body>
+</html>
