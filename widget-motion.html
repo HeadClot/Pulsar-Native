@@ -29,13 +29,17 @@ h2{font-size:15px;margin:0 0 10px}
 .f{display:flex;align-items:center;gap:6px;margin:4px 0}.f label{width:80px;color:var(--soft)}.f i{flex:1;background:var(--sec);border:1px solid var(--line);border-radius:4px;padding:2px 6px;font-style:normal}
 .k{width:11px;height:11px;transform:rotate(45deg);border:1.5px solid var(--mut);flex:none}.k.full{background:var(--yellow);border-color:var(--yellow)}.k.has{border-color:var(--yellow)}
 .tl{height:260px;flex:none;border-top:1px solid var(--line)}
-.names{width:230px;border-right:1px solid var(--line)}.names div{height:24px;padding:3px 8px;border-bottom:1px solid #1a1a1a;white-space:nowrap}.names .t{padding-left:26px;color:var(--soft)}
-.lanes{flex:1;position:relative}.lane{height:24px;border-bottom:1px solid #1a1a1a;position:relative}
-.ruler{height:24px;position:relative;border-bottom:1px solid var(--line);color:var(--mut);font-size:11px}.ruler span{position:absolute;top:4px;border-left:1px solid #444;padding-left:3px;height:20px}
-.key{position:absolute;top:6px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);background:var(--yellow)}.key.on{background:#fff;outline:2px solid var(--blue)}
-.span{position:absolute;top:10px;height:2px;background:#6b5a14}
-.head{position:absolute;top:0;bottom:0;width:2px;background:var(--blue);z-index:2}
-.flag{position:absolute;top:2px;background:#14532d;color:#bbf7d0;border-radius:3px;padding:0 5px;font-size:11px;line-height:18px;z-index:3}
+.clock{font:12px Consolas,monospace;width:122px}.rule{width:1px;height:18px;background:var(--line)}
+.names{width:200px;border-right:1px solid var(--line)}.names div{height:24px;padding:3px 10px;border-bottom:1px solid #1d1d1d;white-space:nowrap;position:relative}.names .t{padding-left:38px;color:var(--soft)}
+.names .title{font-size:11px;color:var(--mut);background:var(--sec)}.names .head{background:var(--sec);font-weight:700;position:relative;top:auto;bottom:auto;width:auto}
+.names em{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}.names .add{position:absolute;right:10px;color:var(--mut);font-weight:400}
+.lanes{flex:1;position:relative;background:linear-gradient(90deg,#121212 884px,#0a0a0a 884px)}.lane{height:24px;border-bottom:1px solid #1d1d1d;position:relative}.lane.group{background:#171717e6}
+.ruler{height:24px;position:relative;background:var(--sec);border-bottom:1px solid var(--line);color:var(--mut);font-size:11px}.ruler span{position:absolute;top:4px;border-left:1px solid #555;padding-left:4px;height:20px}
+.key{position:absolute;top:7px;width:9px;height:9px;margin-left:-4px;transform:rotate(45deg);background:var(--yellow)}.key.eased{border-radius:50%;background:#2a2206;border:2px solid var(--yellow);top:6px;width:11px;height:11px;margin-left:-5px}.key.on{border-color:#fff;background:#fff}
+.span{position:absolute;top:11px;height:1px;background:#6b5a14}
+.lanes .head{position:absolute;top:24px;bottom:0;width:1px;background:#fafafa;z-index:2}.head b{position:absolute;top:-21px;left:-11px;width:23px;height:17px;border-radius:4px;background:#fafafa;color:#0a0a0a;font-size:11px;text-align:center;line-height:17px}
+.flag{position:absolute;top:24px;bottom:0;border-left:1.5px solid var(--yellow);z-index:1;font-size:11px;padding:4px 6px 0 0;color:#fef3c7;height:auto;line-height:14px;white-space:nowrap;pointer-events:none}
+.flag{text-indent:6px;background:linear-gradient(#45370a,#45370a) 0 4px/52px 16px no-repeat}
 .pop{position:absolute;background:var(--sec);border:1px solid #3a3a3a;border-radius:6px;box-shadow:0 8px 28px #000c;z-index:5}
 .it{padding:5px 12px;white-space:nowrap}.it.on{background:#303030}
 .graph{flex:1;position:relative;background:radial-gradient(#222 1px,transparent 1px) 0 0/22px 22px}
@@ -50,7 +54,7 @@ h2{font-size:15px;margin:0 0 10px}
 </head>
 <body>
 <script>
-const X = t => (t / 1.6 * 860 + 20) + 'px';
+const X = t => (t * 60 / 96 * 870 + 14) + 'px';
 const tabs = (list, on) => `<div class="tabs">${list.map(t => `<span class="${t === on ? 'on' : ''}">${t}</span>`).join('')}</div>`;
 const bar = `<div class="bar"><b>LowerThird.widget</b><span class="mut">saved</span><span class="sp"></span><span class="b">Undo</span><span class="b">Redo</span><span class="b">Export…</span><span class="b pri">Save</span></div>`;
 const hierarchy = `<div class="col side">${tabs(['Hierarchy','Palette','Widgets'],'Hierarchy')}<div class="tree">
@@ -62,22 +66,23 @@ const details = `<div class="col right">${tabs(['Details'],'Details')}
 <div class="sec"><h4>Appearance</h4>${field('Opacity','0.93',null,'full')}${field('Background','#0B1220E6',null)}</div>
 <div class="sec"><h4>Render transform</h4>${field('Translation','-26','0','full')}${field('Scale','1','1')}${field('Pivot','0.5','0.5')}${field('Rotation','0°',null)}</div>
 <div class="sec mut">◆ key at the playhead<br>◇ not animated</div></div>`;
-const lane = (keys, on) => `<div class="lane">${keys.length > 1 ? `<span class="span" style="left:${X(keys[0])};width:${(keys.at(-1) - keys[0]) / 1.6 * 860}px"></span>` : ''}${keys.map(k => `<span class="key ${k === on ? 'on' : ''}" style="left:${X(k)}"></span>`).join('')}</div>`;
+const lane = (keys, on) => `<div class="lane">${keys.length > 1 ? `<span class="span" style="left:${X(keys[0])};width:${(keys.at(-1) - keys[0]) * 60 / 96 * 870}px"></span>` : ''}${keys.map((k, i) => `<span class="key ${i < keys.length - 1 ? 'eased' : ''} ${k === on ? 'on' : ''}" style="left:${X(k)}"></span>`).join('')}</div>`;
+const gut = (label, cls = '', sw = '') => `<div class="${cls}">${sw ? `<em style="background:${sw}"></em>` : ''}${label}${cls.includes('head') ? '<span class="add">+</span>' : ''}</div>`;
 const timeline = (sel) => `<div class="col tl">${tabs(['Timeline','Parameters','Issues'],'Timeline')}
-<div class="bar"><span class="b">Intro ▾</span><span class="b">+</span><span class="b">⏮</span><span class="b">▶</span><span class="b">⏭</span><span class="b">0.50 s</span><span class="mut">of 1.60 s</span><span class="b">Once ▾</span><span class="b">Game time ▾</span><span class="sp"></span><span class="b">+ Marker</span><span class="b rec">● Auto Key</span></div>
-<div class="row sp"><div class="col names"><div class="mut">Tracks</div><div>▾ Card</div><div class="t">Translation</div><div class="t">Opacity</div><div>▾ Name</div><div class="t">Translation</div><div>▾ Title</div><div class="t">Opacity</div></div>
-<div class="lanes"><div class="ruler">${[0,.2,.4,.6,.8,1,1.2,1.4,1.6].map(t => `<span style="left:${X(t)}">${t.toFixed(1)}</span>`).join('')}</div>
-<div class="lane"></div>${lane([0,.5,.7], sel)}${lane([0,.4])}<div class="lane"></div>${lane([.3,.9])}<div class="lane"></div>${lane([.6,1.1])}
-<span class="flag" style="left:${X(.7)}">landed</span><span class="head" style="left:${X(.5)}"></span></div></div></div>`;
+<div class="bar"><span class="b">⏮</span><span class="b">‹</span><span class="b">▶</span><span class="b">›</span><span class="b">⟳</span><span class="clock">0.50 s · 30 / 96</span><span class="mut">1×</span><span class="rule"></span><span class="b">Intro ▾</span><span class="b">+</span><span class="b">Once ▾</span><span class="b">Game time ▾</span><span class="sp"></span><span class="b">+ Marker</span><span class="b rec">● Auto Key</span></div>
+<div class="row sp"><div class="col names">${gut('Frames','title')}${gut('▾ Card','head','#3b82f6')}${gut('Translation','t')}${gut('Opacity','t')}${gut('▾ Name','head','#22c55e')}${gut('Translation','t')}${gut('▾ Title','head','#a855f7')}${gut('Opacity','t')}</div>
+<div class="lanes"><div class="ruler">${[0,10,20,30,40,50,60,70,80,90].map(f => `<span style="left:${X(f / 60)}">${f}</span>`).join('')}</div>
+<div class="lane group"></div>${lane([0,.5,.7], sel)}${lane([0,.4])}<div class="lane group"></div>${lane([.3,.9])}<div class="lane group"></div>${lane([.6,1.1])}
+<span class="flag" style="left:${X(.7)}">landed</span><span class="head" style="left:${X(.5)}"><b>30</b></span></div></div></div>`;
 const editor = (sel, banner, over = '') => `<div class="win">${bar}<div class="row sp">${hierarchy}${canvas(banner, true)}${details}</div>${timeline(sel)}${over}</div>`;
 
 const node = (x, y, title, rows, cls = '') => `<div class="node ${cls}" style="left:${x}px;top:${y}px"><h5>${title}</h5>${rows.map(([l, r]) => `<div><span class="pin">${l}</span><span>${r}</span></div>`).join('')}</div>`;
 const wires = d => `<svg width="1160" height="660" style="position:absolute;inset:0" fill="none" stroke="#d4d4d4" stroke-width="2">${d.map(p => `<path d="${p}"/>`).join('')}</svg>`;
 
 const frames = [
-['1. Timeline panel: tracks, keys and markers beside the existing widget editor', editor(.5, 'Showing “Intro” at 0.50 s, not the layout. Press Esc for the layout.')],
+['1. Timeline panel: the animation editors’ timeline, inside the widget editor', editor(.5, 'Showing “Intro” at 0.50 s, not the layout. Press Esc for the layout.')],
 ['2. Easing belongs to the segment after a key', editor(0, 'Showing “Intro” at 0.50 s, not the layout. Press Esc for the layout.',
- `<div class="pop" style="left:262px;top:236px;width:200px;padding:4px"><div class="it mut">Ease to the next key</div><div class="it">Linear</div><div class="it">Step</div><div class="it">In cubic</div><div class="it on">Out cubic ✓</div><div class="it">In-out cubic</div><div class="it">Out back</div><div class="it">Out elastic</div><div class="it mut">More…</div></div>`)],
+ `<div class="pop" style="left:214px;top:236px;width:200px;padding:4px"><div class="it mut">Ease to the next key</div><div class="it">Linear</div><div class="it">Step</div><div class="it">In cubic</div><div class="it on">Out cubic ✓</div><div class="it">In-out cubic</div><div class="it">Out back</div><div class="it">Out elastic</div><div class="it mut">More…</div></div>`)],
 ['3. Blueprint: play an animation and react to a marker', `<div class="win">${tabs(['HudClass · Event Graph'],'HudClass · Event Graph')}<div class="graph">
 ${wires(['M255 116 C300 116 300 116 340 116','M255 326 C300 326 300 326 340 326','M255 462 C300 462 300 462 340 462'])}
 ${node(40,70,'On Play Clicked',[['','exec ▶']],'ev')}${node(340,70,'Play Animation',[['▶ in','out ▶'],['● Widget',''],['Animation','<span class="val">Intro ▾</span>']])}
