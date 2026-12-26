@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Level regions: proposal mockup</title>
+<style>
+/* Colours: themes/default.json, "Default Dark". Sizes: the level editor as in docs/public/assets/editor-tour. */
+:root{color-scheme:dark;--bg:#0a0a0a;--fg:#fafafa;--soft:#d4d4d4;--mut:#8a8a8a;--dim:#5c5c5c;--line:#262626;--sec:#171717;--sec2:#262626;
+--red:#ef4444;--amber:#eab308;--blue:#3b82f6;--sky:#0ea5e9;--green:#22c55e;--sel:#1e40af55}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.35 Arial,Helvetica,sans-serif;display:flex;flex-direction:column;min-width:960px;min-height:640px;overflow:auto}
+[hidden]{display:none!important}
+svg.i{width:16px;height:16px;flex:none;display:block}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:1px solid var(--soft);outline-offset:1px}
+input,select{font:inherit;color:inherit}
+.sp{flex:1}.mut{color:var(--mut)}.mono{font-family:Consolas,"JetBrains Mono",monospace}
+.row{display:flex;align-items:center}
+
+/* outside the editor: what this page is */
+#note{flex:none;display:flex;align-items:center;gap:4px;height:36px;padding:0 10px;background:#10233f;color:#dbeafe;font-size:12px;border-bottom:1px solid #1d4ed8}
+#note b{margin-right:4px}
+#note button{padding:4px 8px;border-radius:4px;color:#dbeafe}
+#note button:hover{background:#1e40af}
+#note label{display:flex;gap:5px;align-items:center;cursor:pointer}
+@media(max-width:1180px){#note .long{display:none}}
+body.mark .new{outline:1px dashed #60a5fa;outline-offset:-1px}
+
+/* buttons */
+.ghost{border-radius:5px;padding:4px 8px}.ghost:hover:not(:disabled),.ghost.on{background:var(--sec2)}
+.ic{width:24px;height:24px;justify-content:center;border-radius:4px;flex:none}.ic:hover:not(:disabled){background:var(--sec2)}
+.ic svg.i{width:14px;height:14px}
+.out{border:1px solid var(--line);border-radius:5px;padding:3px 9px;font-size:13px}.out:hover:not(:disabled){background:var(--sec2)}
+.pri{background:var(--fg);color:#171717;border-radius:5px;padding:4px 10px;font-size:13px}.pri:hover:not(:disabled){background:#e5e5e5}
+.badge{background:#1c1c1c;color:var(--mut);border-radius:4px;padding:2px 8px;font-size:12px;white-space:nowrap}
+.tag{border:1px solid var(--line);border-radius:4px;color:var(--mut);font-size:12px;padding:0 4px;flex:none}
+
+/* editor window */
+#app{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.top{display:grid;grid-template-columns:76px 1fr;height:72px;flex:none}
+.logo{grid-row:1/3;place-self:center;width:44px;height:44px;border-radius:9px;background:#000;display:grid;place-items:center}
+.menus{display:flex;align-items:center;height:36px}
+.menus button{padding:4px 11px;border-radius:5px}.menus button:hover,.menus button.on{background:var(--sec2)}
+.run{display:flex;align-items:center;height:34px;padding-right:10px;font-size:15px}
+.run .big{background:var(--sec);border-radius:5px;height:32px;padding:0 16px;gap:10px}.run .big:hover{background:var(--sec2)}
+.tabsTop{height:37px;flex:none;display:flex;align-items:flex-end;border-bottom:1px solid var(--line);padding-left:2px}
+.tabsTop>div{height:36px;display:flex;align-items:center;gap:7px;padding:0 13px;background:#1b1b1b;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0}
+.dot{width:6px;height:6px;border-radius:50%;background:#b45309;flex:none}
+.tool{height:36px;flex:none;display:flex;align-items:center;padding:0 3px 0 14px;gap:4px}
+.tool>button{padding:4px 11px}
+.editing{border:1px solid var(--line);border-radius:5px;height:30px;padding:0 12px;display:flex;align-items:center;gap:8px;font-size:12.5px;margin:0 14px 0 8px;color:var(--soft)}
+#save{height:31px;padding:0 17px;font-size:15px}
+@media(max-width:1240px){.wide{display:none!important}}
+
+.work{flex:1;min-height:0;display:flex}
+.center{flex:1;min-width:0;display:flex;flex-direction:column}
+.dock{width:400px;flex:none;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+@media(max-width:1150px){.dock{width:376px}}
+.ptitle{height:30px;flex:none;background:var(--sec);display:flex;align-items:center;padding:0 7px 0 12px;font-size:15px}
+.ptabs{height:30px;flex:none;background:var(--sec);display:flex;font-size:12.5px}
+.ptabs>div{display:flex;align-items:center;color:var(--mut)}
+.ptabs>div.on{background:var(--bg);color:var(--fg)}
+.ptabs>div>button:first-child{height:30px;padding:0 6px 0 9px}
+.ptabs .ic{width:18px;height:18px;margin-right:5px}.ptabs .ic svg.i{width:12px;height:12px}
+
+/* viewport */
+#vp{flex:1;min-height:0;position:relative;background:#000;overflow:hidden;container-type:inline-size}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.floats{position:absolute;left:10px;right:10px;top:8px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;pointer-events:none}
+.float{pointer-events:auto;height:40px;border:1px solid var(--line);border-radius:6px;background:#0a0a0aee;display:flex;align-items:center;gap:3px;padding:0 6px;font-size:13.5px}
+.float .ic{width:28px;height:28px}.float .ic.on{background:var(--sec2)}
+.float .vr{width:1px;height:20px;background:var(--line);margin:0 7px}
+@container (max-width:1180px){.portal{display:none!important}}
+@container (max-width:960px){.floats{justify-content:flex-start}}
+#hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--mut);background:#0a0a0acc;padding:4px 8px;border-radius:4px;pointer-events:none}
+
+/* hierarchy */
+#hier{flex:0 0 33%;min-height:150px;display:flex;flex-direction:column}
+.phead{display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 10px 4px 16px;border-bottom:1px solid var(--line);flex:none}
+.phead b{font-size:15px}
+.root{margin:8px 10px 0;height:28px;border:1px solid var(--line);border-radius:4px;background:#26262630;display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--mut);flex:none}
+#tree{overflow:auto;flex:1;padding:1px 10px 6px;min-height:0}
+.tr{display:flex;align-items:center;height:28px;margin-bottom:1px}
+.tr>.grip{color:#666;width:26px;padding-left:5px;flex:none}.tr>.grip svg.i{width:13px;height:13px}
+.tr .in{flex:1;min-width:0;display:flex;align-items:center;gap:4px;height:28px;border-radius:4px;padding-right:4px;cursor:pointer}
+.tr .in:hover{background:#26262650}.tr.sel .in{background:var(--sec)}
+.tr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr .ti{width:20px;height:20px;border-radius:3px;display:grid;place-items:center;flex:none}.tr .ti svg.i{width:14px;height:14px}
+.tr .ch{width:16px;height:16px;flex:none;display:grid;place-items:center;color:var(--mut)}.tr .ch svg.i{width:12px;height:12px}
+.tr .ic{width:22px;height:22px}
+.tr.out-of .nm{font-style:italic;color:#7d7d7d}.tr.out-of .ti{filter:grayscale(1);opacity:.55}
+.leaf{display:flex;align-items:center;gap:4px;color:#7d7d7d;font-size:12px;padding:0 4px}.leaf svg.i{width:12px;height:12px}
+.split{height:5px;flex:none;border-top:1px solid var(--line);cursor:row-resize}.split:hover{background:var(--blue)}
+
+/* bottom right tabs */
+#low{flex:1;min-height:0;display:flex;flex-direction:column}
+.pane{flex:1;min-height:0;display:flex;flex-direction:column}
+.scroll{overflow:auto;flex:1;min-height:0}
+.search{margin:8px 10px;height:27px;border:1px solid var(--line);border-radius:5px;background:none;padding:0 9px;flex:none;width:calc(100% - 20px)}
+.search::placeholder{color:var(--mut)}
+.card{border:1px solid var(--line);border-radius:5px;margin:0 2px 10px}
+.card>button{width:100%;height:30px;padding:0 10px;font-size:13px;font-weight:700;gap:9px}
+.card>button svg.i{width:12px;height:12px;color:var(--mut)}
+.card .body{border-top:1px solid var(--line);padding:11px 12px;display:flex;flex-direction:column;gap:11px}
+.f{display:flex;align-items:center;gap:8px;min-height:24px;font-size:13px}.f>.l{flex:1;color:var(--mut);min-width:0}
+.f.top0{align-items:flex-start}
+.small{font-size:12px;color:var(--mut);line-height:1.45}
+.num{display:flex;align-items:center;background:#121212;border:1px solid var(--line);border-radius:4px;height:24px}
+.num button{width:20px;height:22px;justify-content:center;color:var(--soft)}.num button svg.i{width:10px;height:10px}
+.num input{width:58px;background:none;border:0;text-align:center;padding:0;font-size:13px;outline-offset:-1px}
+.num input:disabled{color:var(--mut)}
+.unit{width:16px;font-size:12px;color:var(--mut)}
+.onoff{border-radius:5px;min-width:40px;height:24px;justify-content:center;font-size:13px;background:var(--sec);color:var(--soft)}.onoff.on{background:var(--fg);color:#171717}
+.xyz{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.xyz .num{border:0;background:#121212}.xyz .num input{width:100%;min-width:0;text-align:left;font-size:12.5px}
+.xyz .ax{font-size:11px;padding-left:5px}
+.pr{display:grid;grid-template-columns:43% 1fr;align-items:center;min-height:28px;padding:0 9px;font-size:12.5px}.pr>span:first-child{color:var(--mut)}
+.pr input[type=text]{height:20px;border:1px solid var(--line);border-radius:4px;background:none;padding:0 5px;width:100%;font-family:Consolas,monospace;font-size:12.5px}
+.chk{gap:6px;font-size:12.5px;font-family:Consolas,monospace;color:var(--mut)}.chk i{width:12px;height:12px;border:1px solid #444;border-radius:3px;display:grid;place-items:center}
+.chk.on{color:#22a052}.chk.on i{border-color:#22a052}.chk i svg{width:9px;height:9px}.chk:not(.on) i svg{display:none}
+select{background:var(--sec);border:0;border-radius:4px;height:24px;font-size:12.5px;padding:0 5px;max-width:170px}
+.empty{padding:26px 22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--mut);font-size:13px}.empty b{color:var(--fg);font-size:14px}.empty svg.i{width:24px;height:24px}
+
+/* regions */
+.bar{display:flex;align-items:center;gap:6px;padding:7px 10px;flex:none}
+#mapBox{flex:1;min-height:150px;display:grid;place-items:center;padding:0 10px;overflow:hidden}
+#map{display:block;user-select:none;touch-action:none;border:1px solid var(--line);border-radius:4px;cursor:default}
+#rfoot{flex:none;border-top:1px solid var(--line);padding:8px 10px;min-height:64px}
+@media(max-height:830px){#p-regions:has(#map) .phead{display:none}}
+/* layers */
+.lr{border-bottom:1px solid var(--line)}
+.lr>.row{height:36px;padding:0 8px 0 10px;gap:7px;cursor:pointer}.lr>.row:hover{background:#26262640}.lr.sel>.row{background:var(--sec)}
+.lr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr .more{padding:4px 12px 11px 42px;display:flex;flex-direction:column;gap:8px}
+.seg{display:inline-flex;background:var(--sec);border-radius:5px;padding:2px}.seg button{font-size:12px;padding:2px 8px;border-radius:4px;color:var(--mut)}.seg button.on{background:#333;color:var(--fg)}
+.cols{display:flex;padding:7px 12px 5px 42px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line);flex:none}
+
+/* footer */
+.foot{height:30px;flex:none;border-top:1px solid var(--line);display:flex;align-items:center;padding:0 10px 0 14px;gap:3px;position:relative}
+.foot .ghost{height:26px;padding:0 9px;color:var(--soft);position:relative}
+.foot .ghost.i1 svg.i{color:var(--mut)}
+.foot .cnt{position:absolute;top:-3px;right:-2px;background:#7f1d1d;color:#fff;border-radius:8px;font-size:10px;font-weight:700;min-width:16px;height:15px;line-height:15px;text-align:center;padding:0 3px}
+.foot .cnt.info{background:#713f12}
+/* popups */
+.pop{position:absolute;z-index:30;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px;min-width:150px;box-shadow:0 8px 24px #000a}
+.pop button{display:flex;width:100%;padding:5px 10px 5px 26px;border-radius:4px;position:relative}.pop button:hover:not(:disabled){background:var(--sec2)}
+.pop button svg.i{position:absolute;left:7px;width:13px;height:13px}.pop hr{border:0;border-top:1px solid var(--line);margin:4px -4px}
+#veil{position:absolute;inset:0;background:#000a;display:grid;place-items:center;z-index:50}
+.modal{width:430px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:20px 22px;box-shadow:0 12px 40px #000}
+.modal h2{margin:0 0 8px;font-size:16px}.modal p{margin:0 0 18px;color:var(--soft);line-height:1.45}.modal footer{display:flex;gap:8px;justify-content:flex-end}
+#toasts{position:absolute;right:14px;top:120px;z-index:40;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:10px 14px;width:300px;font-size:13px;box-shadow:0 8px 24px #000a;display:flex;gap:9px}.toast svg.i{color:var(--green)}
+
+/* Problems is its own window */
+#prob{position:absolute;z-index:20;width:min(900px,calc(100% - 60px));height:min(440px,calc(100% - 130px));background:var(--bg);border:1px solid #3a3a3a;border-radius:8px;box-shadow:0 18px 60px #000;display:flex;flex-direction:column;overflow:hidden}
+.wt{height:34px;flex:none;display:flex;align-items:center;padding:0 6px 0 12px;border-bottom:1px solid var(--line);cursor:move;font-size:13px;user-select:none}
+.ph{height:40px;flex:none;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--line)}
+.ph .t{height:28px;padding:0 10px;border-radius:6px;color:var(--mut)}.ph .t.on{background:var(--sec);color:var(--fg)}
+.ph .n{font-size:12px;font-weight:600;border-radius:9px;padding:0 6px;background:#0ea5e929;color:var(--sky)}.ph .n.w{background:#eab30829;color:var(--amber)}
+.ph input{width:200px;min-width:90px;flex:0 1 200px;height:26px;border:1px solid var(--line);border-radius:5px;background:none;padding:0 8px;font-size:13px}
+.ph select{background:none}
+.pg{width:100%;height:28px;padding:0 8px;font-size:12px;font-weight:600}.pg:hover{background:#17171766}.pg svg.i{width:14px;height:14px;color:var(--mut)}
+.pi{border-left:2px solid transparent}.pi.open{background:#17171799;border-color:var(--sky)}.pi.open.w{border-color:var(--amber)}
+.pi>button{width:100%;height:28px;padding:0 12px 0 26px;gap:8px}.pi>button:hover{background:#17171766}
+.pi>button>svg.i{width:14px;height:14px;color:var(--sky)}.pi.w>button>svg.i{color:var(--amber)}
+.pi .tt{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis}
+.pi .d .out{color:var(--fg)}
+.pi .d{padding:0 16px 12px 48px;color:var(--mut);display:flex;flex-direction:column;gap:9px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-activity" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M3 12H6L9 3L15 21L18 12H21" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-box" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M10 12L14 12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M3 3L21 3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M21 7V20.4C21 20.7314 20.7314 21 20.4 21H3.6C3.26863 21 3 20.7314 3 20.4V7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-camera" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M2 19V9C2 7.89543 2.89543 7 4 7H4.5C5.12951 7 5.72229 6.70361 6.1 6.2L8.32 3.24C8.43331 3.08892 8.61115 3 8.8 3H15.2C15.3889 3 15.5667 3.08892 15.68 3.24L17.9 6.2C18.2777 6.70361 18.8705 7 19.5 7H20C21.1046 7 22 7.89543 22 9V19C22 20.1046 21.1046 21 20 21H4C2.89543 21 2 20.1046 2 19Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M12 17C14.2091 17 16 15.2091 16 13C16 10.7909 14.2091 9 12 9C9.79086 9 8 10.7909 8 13C8 15.2091 9.79086 17 12 17Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-circle-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-clock" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M12 6L12 12L18 12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="i-cloud" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M12 4C6 4 6 8 6 10C4.33333 10 1 11 1 15C1 19 4.33333 20 6 20H18C19.6667 20 23 19 23 15C23 11 19.6667 10 18 10C18 8 18 4 12 4Z" stroke="currentColor" stroke-linejoin="round"/></symbol><symbol id="i-code" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M13.5 6L10 18.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M6.5 8.5L3 12L6.5 15.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M17.5 8.5L21 12L17.5 15.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-computer" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M2 21L17 21" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M21 21L22 21" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M2 16.4V3.6C2 3.26863 2.26863 3 2.6 3H21.4C21.7314 3 22 3.26863 22 3.6V16.4C22 16.7314 21.7314 17 21.4 17H2.6C2.26863 17 2 16.7314 2 16.4Z" stroke="currentColor" stroke-width="1.5"/></symbol><symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-cpu" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M8 15.4V8.6C8 8.26863 8.26863 8 8.6 8H15.4C15.7314 8 16 8.26863 16 8.6V15.4C16 15.7314 15.7314 16 15.4 16H8.6C8.26863 16 8 15.7314 8 15.4Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M20 4.6V19.4C20 19.7314 19.7314 20 19.4 20H4.6C4.26863 20 4 19.7314 4 19.4V4.6C4 4.26863 4.26863 4 4.6 4H19.4C19.7314 4 20 4.26863 20 4.6Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M17 4V2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M12 4V2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M7 4V2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M7 20V22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M12 20V22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M17 20V22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M20 17H22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M20 12H22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M20 7H22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M4 17H2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M4 12H2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M4 7H2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-cube" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M21 7.35304L21 16.647C21 16.8649 20.8819 17.0656 20.6914 17.1715L12.2914 21.8381C12.1102 21.9388 11.8898 21.9388 11.7086 21.8381L3.30861 17.1715C3.11814 17.0656 3 16.8649 3 16.647L2.99998 7.35304C2.99998 7.13514 3.11812 6.93437 3.3086 6.82855L11.7086 2.16188C11.8898 2.06121 12.1102 2.06121 12.2914 2.16188L20.6914 6.82855C20.8818 6.93437 21 7.13514 21 7.35304Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M3.52844 7.29357L11.7086 11.8381C11.8898 11.9388 12.1102 11.9388 12.2914 11.8381L20.5 7.27777" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M12 21L12 12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-database" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M5 12V18C5 18 5 21 12 21C19 21 19 18 19 18V12" stroke="currentColor" stroke-width="1.5"/> <path d="M5 6V12C5 12 5 15 12 15C19 15 19 12 19 12V6" stroke="currentColor" stroke-width="1.5"/> <path d="M12 3C19 3 19 6 19 6C19 6 19 9 12 9C5 9 5 6 5 6C5 6 5 3 12 3Z" stroke="currentColor" stroke-width="1.5"/></symbol><symbol id="i-ellipsis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol><symbol id="i-ellipsis-vertical" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></symbol><symbol id="i-expand" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M9 9L4 4M4 4V8M4 4H8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M15 9L20 4M20 4V8M20 4H16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M9 15L4 20M4 20V16M4 20H8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M15 15L20 20M20 20V16M20 20H16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/> <circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/> <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/> <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/> <path d="m2 2 20 20"/></symbol><symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></symbol><symbol id="i-folder-plus" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M18 6H20M22 6H20M20 6V4M20 6V8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M21.4 20H2.6C2.26863 20 2 19.7314 2 19.4V11H21.4C21.7314 11 22 11.2686 22 11.6V19.4C22 19.7314 21.7314 20 21.4 20Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M2 11V4.6C2 4.26863 2.26863 4 2.6 4H8.77805C8.92127 4 9.05977 4.05124 9.16852 4.14445L12.3315 6.85555C12.4402 6.94876 12.5787 7 12.722 7H14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-gamepad" viewBox="0 0 24 24" stroke-width="1.5" fill="none"><path d="M17.5 17.5C20 21 23.9486 18.4151 23 15C21.5753 9.87113 20.8001 7.01556 20.3969 5.50793C20.1597 4.62136 19.3562 4 18.4384 4L5.56155 4C4.64382 4 3.844 4.62481 3.62085 5.515C2.7815 8.86349 2.0326 11.8016 1.14415 15C0.195501 18.4151 4.14415 21 6.64415 17.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M18 8.5L18.0111 8.51" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M16.49 7L16.5011 7.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M16.49 10L16.5011 10.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M15 8.5L15.0111 8.51" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M7 7V10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M5.5 8.5H8.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M8 16C9.10457 16 10 15.1046 10 14C10 12.8954 9.10457 12 8 12C6.89543 12 6 12.8954 6 14C6 15.1046 6.89543 16 8 16Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M16 16C17.1046 16 18 15.1046 18 14C18 12.8954 17.1046 12 16 12C14.8954 12 14 12.8954 14 14C14 15.1046 14.8954 16 16 16Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-git-branch" viewBox="0 0 24 24" stroke-width="1.5" fill="none"><path d="M18 8C19.1046 8 20 7.10457 20 6C20 4.89543 19.1046 4 18 4C16.8954 4 16 4.89543 16 6C16 7.10457 16.8954 8 18 8Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M6 20C7.10457 20 8 19.1046 8 18C8 16.8954 7.10457 16 6 16C4.89543 16 4 16.8954 4 18C4 19.1046 4.89543 20 6 20Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M6 16V3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M8 18H9C12.5 18 18 15.9 18 9.5V8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol><symbol id="i-layout-dashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" /></symbol><symbol id="i-light-bulb" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M9 18H15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M10 21H14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M9.00082 15C9.00098 13 8.50098 12.5 7.50082 11.5C6.50067 10.5 6.02422 9.48689 6.00082 8C5.95284 4.95029 8.00067 3 12.0008 3C16.001 3 18.0488 4.95029 18.0008 8C17.9774 9.48689 17.5007 10.5 16.5008 11.5C15.501 12.5 15.001 13 15.0008 15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /><path d="M15 5.764v15" /><path d="M9 3.236v15" /></symbol><symbol id="i-map-pin" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M20 10C20 14.4183 12 22 12 22C12 22 4 14.4183 4 10C4 5.58172 7.58172 2 12 2C16.4183 2 20 5.58172 20 10Z" stroke="currentColor" stroke-width="1.5"/> <path d="M12 11C12.5523 11 13 10.5523 13 10C13 9.44772 12.5523 9 12 9C11.4477 9 11 9.44772 11 10C11 10.5523 11.4477 11 12 11Z" fill="currentColor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-maps-arrow" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M3.68478 18.7826L11.5642 4.77473C11.7554 4.43491 12.2446 4.43491 12.4358 4.77473L20.3152 18.7826C20.5454 19.1918 20.1357 19.6639 19.6982 19.4937L12.1812 16.5705C12.0647 16.5251 11.9353 16.5251 11.8188 16.5705L4.30179 19.4937C3.86426 19.6639 3.45463 19.1918 3.68478 18.7826Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></symbol><symbol id="i-mouse-button-left" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M20 10V14C20 18.4183 16.4183 22 12 22C7.58172 22 4 18.4183 4 14V9C4 5.13401 7.13401 2 11 2H12C16.4183 2 20 5.58172 20 10Z" stroke="currentColor" stroke-linecap="round"/> <path d="M12 2V8.4C12 8.73137 11.7314 9 11.4 9H4" stroke="currentColor" stroke-linecap="round"/></symbol><symbol id="i-panel-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></symbol><symbol id="i-pause" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M6 18.4V5.6C6 5.26863 6.26863 5 6.6 5H9.4C9.73137 5 10 5.26863 10 5.6V18.4C10 18.7314 9.73137 19 9.4 19H6.6C6.26863 19 6 18.7314 6 18.4Z" stroke="currentColor" stroke-width="1.5"/> <path d="M14 18.4V5.6C14 5.26863 14.2686 5 14.6 5H17.4C17.7314 5 18 5.26863 18 5.6V18.4C18 18.7314 17.7314 19 17.4 19H14.6C14.2686 19 14 18.7314 14 18.4Z" stroke="currentColor" stroke-width="1.5"/></symbol><symbol id="i-play" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M6.90588 4.53682C6.50592 4.2998 6 4.58808 6 5.05299V18.947C6 19.4119 6.50592 19.7002 6.90588 19.4632L18.629 12.5162C19.0211 12.2838 19.0211 11.7162 18.629 11.4838L6.90588 4.53682Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></symbol><symbol id="i-puzzle" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M4 14V18.4C4 18.7314 4.26863 19 4.6 19H10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M19 14V18.4C19 18.7314 18.7314 19 18.4 19H14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M14 5H18.4C18.7314 5 19 5.26863 19 5.6V10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M4 10V5.6C4 5.26863 4.26863 5 4.6 5H10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M14 19V20C14 21.1046 13.1046 22 12 22C10.8954 22 10 21.1046 10 20V19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M4 10H5C6.10457 10 7 10.8954 7 12C7 13.1046 6.10457 14 5 14H4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M19 10H20C21.1046 10 22 10.8954 22 12C22 13.1046 21.1046 14 20 14H19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M14 5V4C14 2.89543 13.1046 2 12 2C10.8954 2 10 2.89543 10 4V5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-refresh" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M21.8883 13.5C21.1645 18.3113 17.013 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C16.1006 2 19.6248 4.46819 21.1679 8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M17 8H21.4C21.7314 8 22 7.73137 22 7.4V3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/> <path d="m21 21-4.3-4.3"/></symbol><symbol id="i-skip-next" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M18 7V17" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M6.97179 5.2672C6.57832 4.95657 6 5.23682 6 5.73813V18.2619C6 18.7632 6.57832 19.0434 6.97179 18.7328L14.9035 12.4709C15.2078 12.2307 15.2078 11.7693 14.9035 11.5291L6.97179 5.2672Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-sleeping-leaf" viewBox="0 0 24 24" stroke-width="2" fill="none"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-square" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M21 3.6V20.4C21 20.7314 20.7314 21 20.4 21H3.6C3.26863 21 3 20.7314 3 20.4V3.6C3 3.26863 3.26863 3 3.6 3H20.4C20.7314 3 21 3.26863 21 3.6Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-square-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2" /><path d="M11 13h4" /><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /></symbol><symbol id="i-task-list" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M9 6L20 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M3.80002 5.79999L4.60002 6.59998L6.60001 4.59999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M3.80002 11.8L4.60002 12.6L6.60001 10.6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M3.80002 17.8L4.60002 18.6L6.60001 16.6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M9 12L20 12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M9 18L20 18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-trash" viewBox="0 0 24 24" stroke-width="1.5" fill="none"><path d="M20 9L18.005 20.3463C17.8369 21.3026 17.0062 22 16.0353 22H7.96474C6.99379 22 6.1631 21.3026 5.99496 20.3463L4 9" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M21 6L15.375 6M3 6L8.625 6M8.625 6V4C8.625 2.89543 9.52043 2 10.625 2H13.375C14.4796 2 15.375 2.89543 15.375 4V6M8.625 6L15.375 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-upload" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M6 20L18 20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M12 16V4M12 4L15.5 7.5M12 4L8.5 7.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol></defs></svg>
+
+<div id="note">
+  <b>Proposal mockup</b><span class="mut" style="color:#93c5fd">Not built. All data is invented.</span>
+  <span class="sp"></span><span class="long">Show:</span>
+  <button data-go="regions">Regions</button><button data-go="unloaded">Object not loaded</button><button data-go="problems">Why objects stay loaded</button><button data-go="layers">Layers</button><button data-go="world">World Settings</button>
+  <label><input type="checkbox" id="mark"> Outline what is new</label>
+</div>
+
+<div id="app">
+  <div class="top">
+    <div class="logo"><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke-width="2.2"><ellipse cx="20" cy="20" rx="17" ry="7" stroke="#a855f7" transform="rotate(-32 20 20)"/><ellipse cx="20" cy="20" rx="17" ry="7" stroke="#22c55e" transform="rotate(32 20 20)"/><circle cx="20" cy="20" r="3" fill="#fff"/></svg></div>
+    <div class="menus"><button>File</button><button data-menu="topview">View</button><button>Go</button><button>Search</button><button>Project</button><button>Assets</button><button>Tools</button><button>Window</button><button>Help</button><span class="sp"></span>
+      <button class="ic" aria-label="Notifications" style="margin-right:30px"><svg class="i"><use href="#i-bell"/></svg></button><span class="row mut" style="gap:18px;padding-right:12px"><svg class="i"><use href="#i-minus"/></svg><svg class="i"><use href="#i-square"/></svg><svg class="i"><use href="#i-close"/></svg></span></div>
+    <div class="run"><button class="big" id="play"><svg class="i"><use href="#i-play"/></svg><span>Play in Editor</span></button><button class="ic" aria-label="Play options" style="margin:0 6px"><svg class="i"><use href="#i-chevron-down"/></svg></button>
+      <button class="big"><svg class="i"><use href="#i-computer"/></svg>This device</button><button class="ic" aria-label="Device" style="margin:0 6px"><svg class="i"><use href="#i-chevron-down"/></svg></button>
+      <button class="ic" aria-label="Pause" disabled><svg class="i"><use href="#i-pause"/></svg></button><button class="ic" aria-label="Step" disabled style="margin:0 8px"><svg class="i"><use href="#i-skip-next"/></svg></button><button class="ic" id="stop" aria-label="Stop" disabled style="background:var(--sec);width:30px;height:30px"><svg class="i"><use href="#i-square"/></svg></button>
+      <span class="row mut" style="gap:5px;font-size:13px;margin:0 16px 0 14px"><svg class="i"><use href="#i-clock"/></svg>Speed</span><button class="ghost" style="font-size:14px"><svg class="i"><use href="#i-chevron-down"/></svg>1.00x</button>
+      <button class="ghost" style="margin-left:20px;font-size:14px"><svg class="i"><use href="#i-gamepad"/></svg>Standalone</button><span class="sp"></span><button class="big wide" disabled><svg class="i"><use href="#i-upload"/></svg>Publish</button></div>
+  </div>
+  <div class="tabsTop"><div><span class="dot" id="tabDot"></span><span id="tabIcon" class="mut"><svg class="i"><use href="#i-map"/></svg></span>Level Editor - northern_reach</div></div>
+  <div class="tool">
+    <button class="ghost"><svg class="i"><use href="#i-cube"/></svg>Level Edit<svg class="i"><use href="#i-chevron-down"/></svg></button><button class="ghost">Edit</button><button class="ghost">Create</button><button class="ghost">Tools</button><button class="ghost" data-menu="view">View</button><button class="ghost" data-menu="go">Go</button><button class="ghost">Project</button>
+    <span class="sp"></span><button class="ghost wide">VR: switch to Vulkan</button><button class="ghost wide">VR options</button>
+    <button class="ic" aria-label="Split viewport in two"><svg class="i"><use href="#i-panel-right"/></svg></button><button class="ic" aria-label="Split viewport in four"><svg class="i"><use href="#i-layout-dashboard"/></svg></button>
+    <span class="editing"><span class="dot" style="background:#555" id="modeDot"></span><b id="modeName">Editing</b><span class="row mut" style="gap:6px"><svg class="i"><use href="#i-cube"/></svg>Level Edit</span></span>
+    <button class="pri" id="save">Save</button>
+  </div>
+
+  <div class="work">
+    <div class="center">
+      <div class="ptitle" id="vpTitle"><span>Viewport</span><span class="sp"></span><button class="ic" aria-label="Panel menu"><svg class="i"><use href="#i-ellipsis"/></svg></button></div>
+      <div class="ptabs" id="vpTabs" hidden><div id="tVp"><button>Viewport</button></div><div id="tGame" class="on"><button>Game</button></div></div>
+      <div id="vp"><canvas id="cv" tabindex="0" aria-label="3D view of the level"></canvas>
+        <div class="floats" id="floats">
+          <div class="float"><span class="mut"><svg class="i"><use href="#i-ellipsis-vertical"/></svg></span><button class="ic on" aria-label="Select Tool (Q)"><svg class="i"><use href="#i-mouse-button-left"/></svg></button><button class="ic" aria-label="Move Tool (W)"><svg class="i"><use href="#i-maps-arrow"/></svg></button><button class="ic" aria-label="Rotate Tool (E)"><svg class="i"><use href="#i-refresh"/></svg></button><button class="ic" aria-label="Scale Tool (R)"><svg class="i"><use href="#i-expand"/></svg></button><span class="vr"></span>
+            <button class="ghost"><svg class="i"><use href="#i-chevron-down"/></svg>1.0</button><button class="ghost"><svg class="i"><use href="#i-chevron-down"/></svg>15°</button><button class="ghost"><svg class="i"><use href="#i-chevron-down"/></svg>0.1</button><span class="vr"></span><button class="ghost" data-menu="overlays">Overlays<svg class="i"><use href="#i-chevron-down"/></svg></button></div>
+          <div class="float"><button class="ghost">Lit<svg class="i"><use href="#i-chevron-down"/></svg></button><span class="vr"></span><span class="mut" style="font-size:12.5px">Speed</span><button class="ic" id="spdDn"><svg class="i"><use href="#i-minus"/></svg></button><span id="spd" style="min-width:36px;text-align:center">60.0</span><button class="ic" id="spdUp"><svg class="i"><use href="#i-plus"/></svg></button><span class="vr"></span><button class="ic on" aria-label="Perspective View"><svg class="i"><use href="#i-cube"/></svg></button><button class="ic" id="topv" aria-label="Top View" title="Top View"><svg class="i"><use href="#i-square"/></svg></button><button class="ghost portal">Follow portals</button><span class="mut portal" style="font-size:12.5px">Portal depth 3</span></div>
+        </div>
+        <div id="hint">Hold the right mouse button to look around, with W A S D, E and Q to fly</div>
+      </div>
+    </div>
+
+    <div class="dock">
+      <div id="hier">
+        <div class="ptitle"><span>Hierarchy</span><span class="sp"></span><button class="ic" aria-label="Panel menu"><svg class="i"><use href="#i-ellipsis"/></svg></button></div>
+        <div class="phead"><b>Hierarchy</b><span class="badge new" id="hcount"></span><span class="sp"></span><button class="ic" aria-label="Add Object" title="Add Object"><svg class="i"><use href="#i-plus"/></svg></button><button class="ic" aria-label="Add Folder" title="Add Folder"><svg class="i"><use href="#i-folder-plus"/></svg></button><button class="ic" aria-label="Group selection into folder" title="Group selection into folder"><svg class="i"><use href="#i-folder"/></svg></button><button class="ic" aria-label="Delete Selected" title="Delete Selected"><svg class="i"><use href="#i-trash"/></svg></button></div>
+        <div class="root"><svg class="i"><use href="#i-folder"/></svg>Root</div>
+        <div id="tree"></div>
+      </div>
+      <div class="split" id="split"></div>
+      <div id="low">
+        <div class="ptabs" id="lowTabs"></div>
+        <div class="pane" id="p-properties"></div>
+        <div class="pane" id="p-world"></div>
+        <div class="pane" id="p-regions"></div>
+        <div class="pane" id="p-layers"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <button class="ghost"><svg class="i"><use href="#i-folder"/></svg>Files</button><button class="ghost" id="tasks"><svg class="i"><use href="#i-task-list"/></svg><span>Tasks</span></button>
+    <button class="ghost i1" id="probBtn" title="0 Errors, 1 Warnings" aria-label="Problems" style="margin:0 6px"><span style="color:var(--amber)"><svg class="i"><use href="#i-triangle-alert"/></svg></span><span class="cnt info">1</span></button>
+    <button class="ghost i1" aria-label="Types"><svg class="i"><use href="#i-database"/></svg></button><button class="ghost i1" aria-label="Multiplayer"><svg class="i"><use href="#i-user"/></svg></button><button class="ghost i1" aria-label="Agent Chat"><svg class="i"><use href="#i-panel-right"/></svg></button><button class="ghost i1" aria-label="Plugin Manager"><svg class="i"><use href="#i-puzzle"/></svg></button><button class="ghost i1" aria-label="Profiler"><svg class="i"><use href="#i-activity"/></svg></button><button class="ghost i1" aria-label="Memory"><svg class="i"><use href="#i-cpu"/></svg></button><button class="ghost i1" aria-label="Git Manager"><svg class="i"><use href="#i-git-branch"/></svg></button><button class="ghost i1" aria-label="Terminal"><svg class="i"><use href="#i-square-terminal"/></svg></button>
+    <span class="sp"></span><span class="mut wide" style="font-size:12px;margin-right:12px">Multiuser Off &nbsp;No session connected</span><span class="row" style="gap:7px;font-size:12.5px"><svg class="i"><use href="#i-folder"/></svg>NorthernReach</span>
+  </div>
+
+  <div id="prob" hidden></div>
+  <div id="toasts" role="status"></div>
+  <div id="veil" hidden></div>
+</div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const ic=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>n.toLocaleString('en-US');
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---- invented level: 4 x 4 km, 8 x 8 regions of 512 m ---- */
+const R=512,N=8,SIZE=R*N;
+const LAND=[[2.1,0],[1.7,.9],[2.2,1.8],[1.5,2.7],[1.1,3.6],[1.6,4.5],[2.3,5.1],[2.6,5.9],[3.3,6.3],[3.9,6.9],[5,7.1],[5.9,7.5],[8,7.3],[8,0]];
+const LAKE=[[5.2,4.5],[5.9,4.3],[6.5,4.7],[6.3,5.3],[5.6,5.4]];
+const inside=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],[d,e]=P[j];if((b>z)!==(e>z)&&x<(d-a)*(z-b)/(e-b)+a)c=!c}return c};
+const land=(x,z)=>inside(LAND,x/R,z/R)&&!inside(LAKE,x/R,z/R);
+const rid=(c,r)=>'ABCDEFGH'[c]+(r+1);
+const at=(x,z)=>rid(Math.min(7,Math.max(0,Math.floor(x/R))),Math.min(7,Math.max(0,Math.floor(z/R))));
+const regions={};
+for(let r=0;r<N;r++)for(let c=0;c<N;c++){const q=rng(r*31+c*7+5),props=[];
+  for(let i=0;i<26;i++){const x=(c+q())*R,z=(r+q())*R,h=q();if(land(x,z))props.push({x,z,k:h>.3?'tree':'rock',s:.7+q()*.8})}
+  regions[rid(c,r)]={id:rid(c,r),c,r,props,count:props.length?props.length*38+Math.floor(q()*60):Math.floor(q()*9)}}
+
+const O=(id,name,folder,x,z,w,h,d,o={})=>({id,name,folder,x:x*R,z:z*R,y:0,w,h,d,icon:'box',visible:true,comp:'StaticMeshComponent',...o});
+const folders=[['global','Level'],['harbour','Harbour'],['village','Village'],['forest','Pine Forest'],['mine','Old Mine'],['ridge','Ridge']];
+const objects=[
+ O('sun','Directional Light','global',3.5,5.5,0,0,0,{always:true,icon:'light-bulb',comp:'DirectionalLightComponent'}),
+ O('sky','Sky','global',3.5,5.5,0,0,0,{always:true,icon:'cloud',comp:'AtmosphereComponent'}),
+ O('quest','Quest Manager','global',3.5,5.5,0,0,0,{always:true,icon:'code',comp:'QuestManager',cls:true}),
+ O('start','Player Start','global',3.42,5.72,0,0,0,{always:true,icon:'map-pin',comp:'PlayerStartComponent'}),
+ O('light','Lighthouse','harbour',3.15,5.98,22,95,22),
+ O('pier','Pier','harbour',2.95,5.86,120,6,18),
+ O('ware','Warehouse','harbour',3.62,5.86,70,26,40),
+ O('boat','Fishing Boat','harbour',2.72,6.2,26,12,10,{cls:true,comp:'VehicleComponent',icon:'code'}),
+ O('wreck','Shipwreck','harbour',3.0,6.35,60,18,20,{layer:'storm'}),
+ O('barrier','Storm Barrier','harbour',3.48,6.05,110,9,8,{layer:'storm'}),
+ O('church','Church','village',3.72,4.72,34,58,52),
+ O('inn','Inn','village',3.96,4.9,42,24,30),
+ O('stall','Market Stall','village',3.84,5.02,20,10,14,{layer:'festival'}),
+ O('stage','Festival Stage','village',4.12,5.08,44,14,26,{layer:'festival'}),
+ O('bridge','Stone Bridge','village',4.62,5.2,100,14,18),
+ O('hut','Ranger Hut','forest',5.35,3.4,24,16,20),
+ O('tower','Watchtower','forest',5.75,2.55,16,60,16),
+ O('fallen','Fallen Pine','forest',4.7,3.2,46,8,8),
+ O('head','Headframe','mine',6.4,1.5,30,80,30),
+ O('entr','Mine Entrance','mine',6.65,1.25,40,22,20),
+ O('cart','Ore Cart','mine',6.55,1.65,12,8,8,{cls:true,comp:'VehicleComponent',icon:'code'}),
+ O('mast','Radio Mast','ridge',6.9,3.7,14,150,14),
+ O('relay','Relay Station','ridge',6.75,3.85,40,18,28,{layer:'night'}),
+];
+const byId=Object.fromEntries(objects.map(o=>[o.id,o]));
+const TOTAL=Object.values(regions).reduce((a,r)=>a+r.count,0)+objects.length;
+const around=()=>{const c=Math.floor(cam.x/R),r=Math.floor(cam.z/R),a=[];for(let j=r-1;j<=r+1;j++)for(let i=c-1;i<=c+1;i++)if(i>=0&&j>=0&&i<N&&j<N)a.push(rid(i,j));return a};
+
+const cam={x:3.3*R,y:135,z:5.97*R,yaw:.38,pitch:-.2};
+const S={split:true,open:new Set(around()),dirty:new Set(['D5']),levelDirty:false,sel:['church'],regSel:['D6'],tab:'regions',playing:false,game:true,
+ folds:new Set(['village','harbour','forest']),bounds:true,grid:true,speed:60,tasks:0,
+ cards:new Set(['streaming','files']),range:256,cell:128,autoRange:true,autoCell:true,limit:50000,standins:true,stream:true,
+ layers:[{id:'storm',name:'Storm',start:'Off',count:214,vis:true},{id:'festival',name:'Festival',start:'Ready',count:96,vis:true},{id:'night',name:'Night Shift',start:'Active',count:340,vis:true}],layerSel:'storm'};
+const loaded=o=>o.always||!S.split||S.open.has(at(o.x,o.z));
+const layerOf=o=>S.layers.find(l=>l.id===o.layer);
+const isDirty=()=>S.levelDirty||S.dirty.size>0;
+const touch=o=>{if(o.always||!S.split)S.levelDirty=true;else S.dirty.add(at(o.x,o.z))};
+
+/* ---- opening and closing ---- */
+let taskTimer;
+function busy(n){S.tasks=n;footer();clearTimeout(taskTimer);taskTimer=setTimeout(()=>{S.tasks=0;footer()},900)}
+function openRegions(ids){const n=ids.filter(i=>!S.open.has(i));if(!n.length)return;n.forEach(i=>S.open.add(i));busy(n.length);render()}
+function closeRegions(ids){ids=ids.filter(i=>S.open.has(i));if(!ids.length)return;
+  const d=ids.filter(i=>S.dirty.has(i));
+  const go=()=>{d.forEach(i=>S.dirty.delete(i));ids.forEach(i=>S.open.delete(i));if(d.length)toast(`Saved ${list(d)}`);render()};
+  if(!d.length)return go();
+  ask(d.length>1?`Save ${d.length} regions before closing?`:`Save region ${d[0]} before closing?`,`${list(d).replace('r','R')} ${d.length>1?'have':'has'} unsaved changes. A region is saved before it closes; cancel to keep it open.`,'Save and Close',go)}
+const list=a=>'region'+(a.length>1?'s ':' ')+(a.length>6?a.slice(0,6).join(', ')+' and '+(a.length-6)+' more':a.join(', '));
+function save(){S.dirty.clear();S.levelDirty=false;toast('Saved to scene/northern_reach.level');render()}
+function toast(t){const e=document.createElement('div');e.className='toast';e.innerHTML=ic('circle-check')+'<span></span>';e.lastChild.textContent=t[0].toUpperCase()+t.slice(1);$('#toasts').append(e);setTimeout(()=>e.remove(),3200)}
+let lastFocus;
+function ask(title,text,ok,fn){const v=$('#veil');lastFocus=document.activeElement;v.hidden=false;
+  v.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h2>${esc(title)}</h2><p>${esc(text)}</p><footer><button class="out" id="mNo">Cancel</button><button class="pri" id="mOk">${esc(ok)}</button></footer></div>`;
+  const shut=()=>{v.hidden=true;v.innerHTML='';lastFocus?.isConnected&&lastFocus.focus()};
+  $('#mNo').onclick=shut;$('#mOk').onclick=()=>{shut();fn()};$('#mOk').focus();
+  v.onkeydown=e=>{if(e.key==='Escape')shut();if(e.key==='Tab'){e.preventDefault();(document.activeElement.id==='mOk'?$('#mNo'):$('#mOk')).focus()}}}
+
+/* ---- hierarchy ---- */
+function tree(){
+  let n=objects.filter(o=>o.always).length;for(const r of Object.values(regions))if(!S.split||S.open.has(r.id))n+=r.count+objects.filter(o=>!o.always&&at(o.x,o.z)===r.id).length;
+  $('#hcount').textContent=S.split?`${fmt(n)} of ${fmt(TOTAL)} loaded`:`${fmt(TOTAL)} objects`;
+  $('#tree').innerHTML=folders.map(([f,name])=>{const kids=objects.filter(o=>o.folder===f),open=S.folds.has(f),any=kids.some(loaded);
+    return `<div class="tr ${any?'':'out-of'}"><span class="grip">${ic('expand')}</span><div class="in" data-fold="${f}" style="padding-left:4px"><span class="ch">${ic(open?'chevron-down':'chevron-right')}</span><span class="ti" style="background:#e0a92826;color:#e0a928">${ic('folder')}</span><span class="nm">${name}</span></div></div>`+(open?kids.map(row).join(''):'')}).join('');
+  $$('#tree [data-fold]').forEach(e=>e.onclick=()=>{const f=e.dataset.fold;S.folds.has(f)?S.folds.delete(f):S.folds.add(f);tree()});
+  $$('#tree [data-id]').forEach(e=>{e.onclick=v=>{const id=e.dataset.id;if(v.target.closest('[data-eye]')){byId[id].visible=!byId[id].visible;touch(byId[id]);return render()}
+      S.sel=v.ctrlKey||v.metaKey?(S.sel.includes(id)?S.sel.filter(i=>i!==id):[...S.sel,id]):[id];
+      if(S.tab==='world')S.tab='properties';render()};
+    e.ondblclick=()=>{const o=byId[e.dataset.id];if(!loaded(o)){openRegions([at(o.x,o.z)])}focusOn(o)}});
+}
+function row(o){const on=loaded(o),col=o.cls?'#4d9de0':o.icon==='light-bulb'?'#ef4444':'#e2574c';
+  return `<div class="tr ${S.sel.includes(o.id)?'sel':''} ${on?'':'out-of'}"><span class="grip">${ic('expand')}</span><div class="in" data-id="${o.id}" style="padding-left:24px" ${on?'':`title="Not loaded. Double-click to open region ${at(o.x,o.z)}."`}><span class="ch"></span><span class="ti" style="background:${col}26;color:${col}">${ic(o.icon)}</span><span class="nm">${o.name}</span>`+
+  (on?`${o.always&&S.split?'<span class="tag new"title="Always loaded">always</span>':''}${o.cls?'<span class="tag">class</span>':o.always?'':'<span class="tag">static</span>'}<button class="ic" data-eye aria-label="Show or hide ${o.name}">${ic(o.visible?'eye':'eye-off')}</button><button class="ic" aria-label="Duplicate">${ic('copy')}</button><button class="ic" aria-label="Delete">${ic('trash')}</button>`
+     :`<span class="leaf new">${ic('sleeping-leaf')}${at(o.x,o.z)}</span>`)+`</div></div>`}
+
+/* ---- lower right tabs ---- */
+const TABS=[['properties','Properties'],['world','World'],['regions','Regions'],['layers','Layers']];
+function tabs(){$('#lowTabs').innerHTML=TABS.map(([k,n])=>`<div class="${S.tab===k?'on':''} ${k==='regions'||k==='layers'?'new':''}"><button data-tab="${k}">${n}</button><span class="ic" style="display:grid;place-items:center">${ic('close')}</span></div>`).join('')+`<span class="sp"></span><button class="ic" aria-label="Panel menu" style="width:24px;height:30px">${ic('ellipsis')}</button>`;
+  $$('[data-tab]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;render()});
+  TABS.forEach(([k])=>$('#p-'+k).hidden=S.tab!==k);
+  ({properties,world,regions:regionsPane,layers:layersPane})[S.tab]()}
+
+const card=(k,t,body,cls='')=>`<div class="card ${cls}"><button data-card="${k}" aria-expanded="${S.cards.has(k)}">${ic(S.cards.has(k)?'chevron-down':'chevron-right')}${t}</button>${S.cards.has(k)&&body?`<div class="body">${body}</div>`:''}</div>`;
+function wireCards(p){$$(p+' [data-card]').forEach(b=>b.onclick=()=>{const k=b.dataset.card;S.cards.has(k)?S.cards.delete(k):S.cards.add(k);tabs()})}
+const chk=(id,v,cls='')=>`<button class="chk ${v?'on':''} ${cls}" id="${id}" role="checkbox" aria-checked="${v}"><i>${ic('check')}</i>${v}</button>`;
+
+function properties(){const P=$('#p-properties'),sel=S.sel.map(i=>byId[i]),out=sel.filter(o=>!loaded(o)),o=sel[0];
+  const head=`<div class="phead"><b>Properties</b><span class="badge">${sel.length} selected</span><span class="sp"></span><button class="ic" aria-label="More">${ic('ellipsis')}</button></div>`;
+  if(!o){P.innerHTML=head+`<div class="empty"><b>No Selection</b>Select an object in the scene to view and edit its properties</div>`;return}
+  if(out.length){const rs=[...new Set(out.map(o=>at(o.x,o.z)))];
+    P.innerHTML=head+`<div class="empty new">${ic('sleeping-leaf')}<b>${sel.length>1?`${out.length} of ${sel.length} objects ${out.length>1?'are':'is'} not loaded`:esc(o.name)+' is not loaded'}</b><span>${out.length>1?'They are in':'It is in'} ${list(rs)}. Open the ${rs.length>1?'regions':'region'} to see and edit ${out.length>1?'them':'it'}.</span><button class="pri" id="openThese">${rs.length>1?`Open ${rs.length} Regions`:'Open Region '+rs[0]}</button></div>`;
+    $('#openThese').onclick=()=>{S.regSel=rs;openRegions(rs)};return}
+  if(sel.length>1){P.innerHTML=head+`<div class="empty">Editing ${sel.length} objects: changes apply to all of them</div>`;return}
+  const v=(a,x)=>`<div class="num"><span class="ax" style="color:${{X:'#ef4444',Y:'#eab308',Z:'#3b82f6'}[a]}">${a}</span><button data-st="${a}-1" aria-label="${a} minus">${ic('minus')}</button><input value="${x.toFixed(1)}" readonly aria-label="${a}"><button data-st="${a}1" aria-label="${a} plus">${ic('plus')}</button></div>`;
+  P.innerHTML=head+`<input class="search" placeholder="Search properties…" aria-label="Search properties"><div class="scroll">
+   <div class="card"><div class="pr"><span>Name</span><input type="text" value="${esc(o.name)}" id="nm" aria-label="Name"></div>
+   <div class="pr"><span>Visible</span>${chk('vis',o.visible)}</div>
+   ${S.split?`<div class="pr new"><span>Always Loaded</span>${chk('alw',!!o.always)}</div><div class="pr new"><span>Region</span><span>${o.always?'None':at(o.x,o.z)}</span></div>`:''}
+   <div class="pr new"><span>Layer</span><select id="lay" aria-label="Layer"><option value="">None</option>${S.layers.map(l=>`<option value="${l.id}" ${o.layer===l.id?'selected':''}>${esc(l.name)}</option>`).join('')}</select></div></div>
+   <div class="card"><button>${ic('chevron-down')}Transform</button><div class="body" style="gap:5px;padding:8px"><span class="small">Position</span><div class="xyz">${v('X',o.x)}${v('Y',o.y)}${v('Z',o.z)}</div></div></div>
+   <div class="card"><button>${ic('chevron-down')}${o.comp}</button></div></div>`;
+  $('#nm').onchange=e=>{o.name=e.target.value||o.name;touch(o);render()};
+  $('#vis').onclick=()=>{o.visible=!o.visible;touch(o);render()};
+  if($('#alw'))$('#alw').onclick=()=>{touch(o);o.always=!o.always;touch(o);if(!o.always&&!S.open.has(at(o.x,o.z)))S.open.add(at(o.x,o.z));render()};
+  $('#lay').onchange=e=>{const a=layerOf(o);if(a)a.count--;o.layer=e.target.value||undefined;const b=layerOf(o);if(b)b.count++;touch(o);render()};
+  $$('[data-st]').forEach(b=>b.onclick=()=>{const a=b.dataset.st[0].toLowerCase(),d=+b.dataset.st.slice(1)*5,old=o[a],reg=at(o.x,o.z);o[a]+=d;
+    if(a!=='y'&&S.split&&!o.always&&at(o.x,o.z)!==reg&&!S.open.has(at(o.x,o.z))){const to=at(o.x,o.z);o[a]=old;return ask(`Open region ${to}?`,`Moving ${o.name} there puts it in region ${to}, which is closed.`,'Open and Move',()=>{o[a]+=d;S.open.add(to);S.dirty.add(reg);touch(o);render()})}
+    if(S.split&&!o.always)S.dirty.add(reg);touch(o);render()});
+}
+
+function world(){const P=$('#p-world'),num=(id,v,u,auto,cls)=>`<div class="num"><button data-n="${id}-" aria-label="Less" ${auto?'disabled':''}>${ic('minus')}</button><input id="n-${id}" value="${v}" ${auto?'disabled':''} aria-label="${id}"><button data-n="${id}+" aria-label="More" ${auto?'disabled':''}>${ic('plus')}</button></div><span class="unit">${u}</span>`;
+  const auto=(id,v)=>`<button class="onoff new ${v?'on':''}" data-auto="${id}" aria-pressed="${v}" style="padding:0 8px" title="Let the engine choose">Auto</button>`;
+  P.innerHTML=`<div class="phead"><b>World Settings</b></div><input class="search" placeholder="Search world settings…" aria-label="Search world settings"><div class="scroll">`+
+  card('pipeline','Render Pipeline','<div class="f"><span class="l">Pipeline</span>Project default</div>')+card('env','Environment Mixer','<div class="f"><span class="l">Sky</span>Default Sky</div>')+
+  card('sim','Simulation','<div class="f"><span class="l">Time Scale</span>1.00</div>')+
+  card('streaming','Level Streaming',
+   `<div class="f"><span class="l">Stream Distant Objects</span><button class="onoff ${S.stream||S.split?'on':''}" id="stream" ${S.split?'disabled':''}>${S.stream||S.split?'On':'Off'}</button></div>`+
+   (S.split?`<div class="small new" style="margin-top:-6px">Always on while the level is split into regions.</div>`:'')+
+   `<div class="f"><span class="l">Load Range</span>${auto('range',S.autoRange)}${num('range',S.range,'m',S.autoRange)}</div>
+    <div class="f"><span class="l">Cell Size</span>${auto('cell',S.autoCell)}${num('cell',S.cell,'m',S.autoCell)}</div>
+    <div class="f new"><span class="l">Scenery Limit</span>${num('limit',fmt(S.limit),'')}</div>
+    <div class="small" style="margin-top:-6px">Most scenery objects in the world at once. Gameplay objects do not count.</div>
+    <div class="f new"><span class="l">Distant Stand-ins</span><button class="onoff ${S.standins?'on':''}" id="stand">${S.standins?'On':'Off'}</button></div>
+    <div class="small" style="margin-top:-6px">Simple meshes for cells beyond the load range. <span id="built">${S.building?'Building stand-ins…':'388 of 412 cells are built.'}</span></div>
+    <div class="f"><span class="l"></span><button class="out new" id="build" ${S.standins&&!S.building?'':'disabled'}>Build Stand-ins</button></div>`)+
+  card('files','Level Files',
+   `<div class="f"><span class="l">Stored As</span>${S.split?'One file per object':'One file'}</div><div class="small" style="margin-top:-6px">${S.split?'The level is split into regions of 512 m. You open the ones you work in, and several people can edit it at once.':'The editor loads the whole level.'}</div>
+    <div class="f"><span class="l"></span><button class="out" id="conv">${S.split?'Convert to One File…':'Split into Regions…'}</button></div>`,'new')+
+  card('start','Player Start','<div class="f"><span class="l">Position</span>X 1751 &nbsp;Y 0 &nbsp;Z 2929</div>')+card('roles','Gameplay Roles','<div class="f"><span class="l">Game Mode</span>None</div>')+`</div>`;
+  wireCards('#p-world');const D=()=>{S.levelDirty=true;render()},on=(q,f)=>{const e=$(q);if(e)e.onclick=f};
+  on('#stream',()=>{S.stream=!S.stream;D()});on('#stand',()=>{S.standins=!S.standins;D()});
+  on('#build',()=>{S.building=true;busy(1);world();setTimeout(()=>{S.building=false;toast('Built 24 stand-ins');if(S.tab==='world')world()},1200)});
+  on('#conv',()=>S.split?ask('Convert to one file?','All regions are opened and saved into scene/northern_reach.level. The whole level loads in the editor from then on. You can split it again later.','Convert',()=>{S.split=false;S.stream=true;S.dirty.clear();S.levelDirty=false;render();toast('Converted to one file')})
+    :ask('Split into regions?','Each object is saved to its own file. You then open the regions you work in.','Split',()=>{S.split=true;S.open=new Set(around());render();toast('Split into 64 regions')}));
+  $$('[data-auto]').forEach(b=>b.onclick=()=>{const k=b.dataset.auto==='range'?'autoRange':'autoCell';S[k]=!S[k];if(S[k])S[b.dataset.auto]=b.dataset.auto==='range'?256:128;D()});
+  const step={range:32,cell:16,limit:5000},low={range:32,cell:16,limit:5000};
+  $$('[data-n]').forEach(b=>b.onclick=()=>{const k=b.dataset.n.slice(0,-1);S[k]=Math.max(low[k],S[k]+(b.dataset.n.endsWith('+')?1:-1)*step[k]);D()});
+  Object.keys(step).forEach(k=>{const e=$('#n-'+k);if(e)e.onchange=()=>{const n=parseInt(e.value.replace(/[^\d]/g,''));if(n>=1)S[k]=n;D()}});
+}
+
+/* ---- regions ---- */
+function regionsPane(){const P=$('#p-regions');
+  if(!S.split){P.innerHTML=`<div class="phead"><b>Regions</b></div><div class="empty">${ic('map')}<b>This level is one file</b><span>The editor loads all of it. Split a large level into regions to open only the parts you work in.</span><button class="out" id="toSplit">World Settings</button></div>`;$('#toSplit').onclick=()=>{S.tab='world';S.cards.add('files');render()};return}
+  if(!$('#map')){P.innerHTML=`<div class="phead"><b>Regions</b><span class="badge" id="rc"></span><span class="sp"></span><span class="small">512 m each</span></div>
+   <div class="bar"><button class="out" id="rAround">${ic('camera')}Open Around Camera</button><button class="out" id="rAll">Open All</button><span class="sp"></span><button class="out" id="rNone">Close All</button></div>
+   <div id="mapBox"><svg id="map" viewBox="0 0 800 800" tabindex="0" role="application" aria-label="Region map. Arrow keys move, Enter opens or closes."></svg></div><div id="rfoot"></div>`;
+   $('#rAround').onclick=()=>openRegions(around());
+   $('#rAll').onclick=()=>ask(`Open all 64 regions?`,`The editor loads all ${fmt(TOTAL)} objects.`,'Open All',()=>openRegions(Object.keys(regions)));
+   $('#rNone').onclick=()=>closeRegions([...S.open]);wireMap();new ResizeObserver(fit).observe($('#mapBox'))}
+  $('#rc').textContent=`${S.open.size} of 64 open`;fit();map();
+  const s=S.regSel,op=s.filter(i=>S.open.has(i)),cnt=s.reduce((a,i)=>a+regions[i].count+objects.filter(o=>!o.always&&at(o.x,o.z)===i).length,0),d=s.filter(i=>S.dirty.has(i));
+  $('#rfoot').innerHTML=!s.length?'<div class="small">Click a region, or drag over several. Double-click to open or close one.</div>':
+   `<div class="row" style="gap:8px"><b>${s.length>1?s.length+' regions':'Region '+s[0]}</b><span class="mut" style="font-size:12.5px">${fmt(cnt)} objects${s.length>1?`, ${op.length} open`:op.length?', open':', closed'}</span>${d.length?`<span class="dot"></span><span style="font-size:12.5px;color:#d99a4e">Unsaved</span>`:''}</div>
+    <div class="row" style="gap:6px;margin-top:7px"><button class="${op.length<s.length?'pri':'out'}" id="rO" ${op.length<s.length?'':'disabled'}>Open</button><button class="out" id="rC" ${op.length?'':'disabled'}>${d.length?'Save and Close':'Close'}</button><span class="sp"></span><button class="out" id="rG">Move Camera Here</button></div>`;
+  if(s.length){$('#rO').onclick=()=>openRegions(s);$('#rC').onclick=()=>{d.forEach(i=>S.dirty.delete(i));if(d.length)toast(`Saved ${list(d)}`);closeRegions(s)};$('#rG').onclick=()=>{const g=regions[s[0]];cam.x=(g.c+.5)*R;cam.z=(g.r+1.1)*R;cam.y=150;cam.yaw=0;cam.pitch=-.2;draw();map()}}
+}
+function fit(){const b=$('#mapBox'),m=$('#map');if(!b||!m)return;const s=Math.max(130,Math.min(b.clientWidth-20,b.clientHeight-2));m.style.width=m.style.height=s+'px'}
+const pts=P=>P.map(p=>p[0]*100+','+p[1]*100).join(' ');
+function map(){const m=$('#map');if(!m||S.tab!=='regions')return;let h='<rect width="800" height="800" fill="#0d1218"/>'+`<polygon points="${pts(LAND)}" fill="#1f1f1d" stroke="#3a3a36" stroke-width="2"/><polygon points="${pts(LAKE)}" fill="#0d1218" stroke="#3a3a36" stroke-width="2"/>`;
+  for(const g of Object.values(regions)){const o=S.open.has(g.id),x=g.c*100,y=g.r*100;
+    if(o)h+=`<rect x="${x}" y="${y}" width="100" height="100" fill="#3b82f6" fill-opacity=".17"/>`;
+    h+=(o?g.props:[]).map(p=>`<circle cx="${p.x/R*100}" cy="${p.z/R*100}" r="4" fill="#8c8c74"/>`).join('');
+    h+=`<rect x="${x+1}" y="${y+1}" width="98" height="98" fill="none" stroke="${o?'#3b82f6':'#2c2c2c'}" stroke-width="${o?2:1.5}"/><text x="${x+8}" y="${y+33}" font-size="30" fill="${o?'#e5e5e5':'#7a7a7a'}">${g.id}</text>`;
+    if(S.dirty.has(g.id))h+=`<circle cx="${x+82}" cy="${y+20}" r="11" fill="#e08a1e"/>`}
+  h+=objects.filter(o=>o.h&&!o.always).map(o=>`<rect x="${o.x/R*100-6}" y="${o.z/R*100-6}" width="12" height="12" fill="${S.sel.includes(o.id)?'#facc15':loaded(o)?'#fafafa':'#737373'}"/>`).join('');
+  h+=S.regSel.map(i=>{const g=regions[i];return`<rect x="${g.c*100+3}" y="${g.r*100+3}" width="94" height="94" fill="none" stroke="#fafafa" stroke-width="4"/>`}).join('');
+  const cx=cam.x/R*100,cy=cam.z/R*100,a=cam.yaw*180/Math.PI;
+  h+=`<g transform="translate(${cx} ${cy}) rotate(${a})"><path d="M0 0L-75 -120A142 142 0 0 1 75 -120Z" fill="#fafafa" fill-opacity=".10"/><path d="M0 -44L26 28L0 12L-26 28Z" fill="#22c55e" stroke="#052e12" stroke-width="2"/></g>`;
+  m.innerHTML=h}
+function wireMap(){const m=$('#map');let a=null,lastId='',lastT=0;const hit=e=>{const b=m.getBoundingClientRect(),k=v=>Math.max(0,Math.min(7,Math.floor(v*8)));return[k((e.clientX-b.left)/b.width),k((e.clientY-b.top)/b.height)]};
+  const pick=(p,q)=>{const o=[];for(let r=Math.min(p[1],q[1]);r<=Math.max(p[1],q[1]);r++)for(let c=Math.min(p[0],q[0]);c<=Math.max(p[0],q[0]);c++)o.push(rid(c,r));return o};
+  m.onpointerdown=e=>{if(e.button)return;a=hit(e);m.setPointerCapture(e.pointerId);const i=rid(...a);
+    /* Redrawing the map swallows the browser's dblclick, so count presses here. */
+    if(i===lastId&&e.timeStamp-lastT<450){lastId='';a=null;return S.open.has(i)?closeRegions([i]):openRegions([i])}lastId=i;lastT=e.timeStamp;S.regSel=e.ctrlKey||e.metaKey?(S.regSel.includes(i)?S.regSel.filter(x=>x!==i):[...S.regSel,i]):[i];if(e.ctrlKey||e.metaKey)a=null;regionsPane()};
+  m.onpointermove=e=>{if(!a)return;const n=pick(a,hit(e));if(n.join()!==S.regSel.join()){S.regSel=n;regionsPane()}};
+  m.onpointerup=m.onpointercancel=()=>a=null;
+  m.onkeydown=e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key],g=regions[S.regSel[0]||'D6'];if(d){e.preventDefault();const c=g.c+d[0],r=g.r+d[1];if(c>=0&&r>=0&&c<N&&r<N){S.regSel=[rid(c,r)];regionsPane()}}else if(e.key==='Enter'){e.preventDefault();S.open.has(g.id)?closeRegions([g.id]):openRegions([g.id])}}}
+
+/* ---- layers ---- */
+function layersPane(){const P=$('#p-layers');
+  P.innerHTML=`<div class="phead"><b>Layers</b><span class="badge">${S.layers.length}</span>${S.playing?'<span class="badge" style="color:#4ade80">Playing: changes here are not saved</span>':''}<span class="sp"></span><button class="ic" id="addL" aria-label="Add Layer" title="Add Layer">${ic('plus')}</button></div>
+  <div class="cols"><span style="flex:1">Name</span><span>${S.playing?'Now':'Starts'}</span></div><div class="scroll">`+S.layers.map(l=>{const now=S.playing?l.now:l.start;
+   return`<div class="lr ${S.layerSel===l.id?'sel':''}"><div class="row" data-l="${l.id}"><button class="ic" data-le="${l.id}" title="Show or hide in the viewport only" aria-label="Show or hide ${esc(l.name)} in the viewport">${ic(l.vis?'eye':'eye-off')}</button><span class="nm" ${l.vis?'':'style="color:var(--mut)"'}>${esc(l.name)}</span><span class="small">${l.count}</span><span class="seg">${['Off','Ready','Active'].map(s=>`<button data-ls="${l.id}:${s}" class="${now===s?'on':''}" aria-pressed="${now===s}">${s}</button>`).join('')}</span></div>`+
+   (S.layerSel===l.id?`<div class="more"><span class="small">${{Off:'Not loaded.',Ready:'Loaded from disk but not in the world, so it can appear at once.',Active:'In the world, near a viewer.'}[now]} ${S.playing?'Scripts switch this state.':'Scripts can switch it while the game runs.'}</span><div class="row" style="gap:6px"><button class="out" data-lx="select">Select Objects</button><button class="out" data-lx="add" ${S.playing||!S.sel.length||S.sel.every(i=>byId[i].layer===l.id)||!S.sel.every(i=>loaded(byId[i]))?'disabled':''}>Add Selected</button></div></div>`:'')+'</div>'}).join('')+
+   `<div class="small" style="padding:12px">The eye hides a layer in your viewport only. It changes nothing in the game.</div></div>`;
+  $$('[data-l]').forEach(e=>e.onclick=v=>{if(v.target.closest('button'))return;S.layerSel=e.dataset.l;layersPane()});
+  $$('[data-le]').forEach(e=>e.onclick=()=>{const l=S.layers.find(l=>l.id===e.dataset.le);l.vis=!l.vis;render()});
+  $$('[data-ls]').forEach(e=>e.onclick=()=>{const[i,s]=e.dataset.ls.split(':'),l=S.layers.find(l=>l.id===i);S.layerSel=i;if(S.playing)l.now=s;else if(l.start!==s){l.start=s;S.levelDirty=true}render()});
+  $$('[data-lx]').forEach(e=>e.onclick=()=>{const l=S.layerSel;if(e.dataset.lx==='select')selectAll(objects.filter(o=>o.layer===l).map(o=>o.id));else{S.sel.forEach(i=>{const o=byId[i];if(o.layer!==l){const a=layerOf(o);if(a)a.count--;o.layer=l;layerOf(o).count++;touch(o)}});render()}});
+  $('#addL').onclick=()=>{const n=S.layers.length+1;S.layers.push({id:'l'+Date.now(),name:'Layer '+n,start:'Off',count:0,vis:true,now:'Off'});S.layerSel=S.layers.at(-1).id;S.levelDirty=true;render()}}
+function selectAll(ids){S.sel=ids;ids.forEach(i=>S.folds.add(byId[i].folder));if(ids.length)S.tab='properties';render();$('#tree .sel')?.scrollIntoView({block:'center'})}
+
+/* ---- Problems window (wording from PR #2840) ---- */
+const PB={tab:'Performance',open:'v',q:'',sev:'all',fold:false,gone:new Set(),items:[
+ {id:'v',tab:'Performance',n:'640 objects',t:'640 objects stay loaded: class `VehicleComponent` does not stream',d:'Its plugin has not said that it may leave. An object with any such component stays, with everything under it. Move the component elsewhere if the object should stream. Counted in the level as last saved.',s:['boat','cart']},
+ {id:'q',tab:'Performance',n:'412 objects',t:'412 objects stay loaded: referenced by `Quest Manager`',d:'An object named from outside its tree stays so the reference cannot break. Remove the reference if it is not needed. Counted in the level as last saved.',s:['church','entr']},
+ {id:'m',tab:'Performance',n:'96 objects',t:'96 objects stay loaded: `StaticMeshComponent` has no known size',d:'A mesh must be a .mesh asset to stream. A directional light always stays. Counted in the level as last saved.',s:['pier','mast']},
+ {id:'f',tab:'Project',w:1,n:'1 object',t:'An object file of `northern_reach` cannot be read',d:'It belongs to region G2 and was changed outside the editor. The object is left out until the file is restored; nothing was deleted.',file:'scene/northern_reach (1 of 43,290 object files)',r:'G2'}]};
+function problems(){const W=$('#prob');const live=PB.items.filter(i=>!PB.gone.has(i.id)),shown=live.filter(i=>i.tab===PB.tab&&(PB.sev==='all'||(PB.sev==='w')===!!i.w)&&i.t.toLowerCase().includes(PB.q.toLowerCase()));
+  const c=t=>live.filter(i=>i.tab===t).length;
+  W.innerHTML=`<div class="wt"><span>Problems</span><span class="sp"></span><button class="ic" id="pbX" aria-label="Close">${ic('close')}</button></div>
+  <div class="ph">${['Code','Performance','Project','Editor'].map(t=>`<button class="t ${PB.tab===t?'on':''}" data-pt="${t}">${t}${c(t)?`<span class="n ${t==='Project'?'w':''}">${c(t)}</span>`:''}</button>`).join('')}<span class="sp"></span><select id="pbS" aria-label="Severity"><option value="all">All severities</option><option value="w" ${PB.sev==='w'?'selected':''}>Warnings</option><option value="i" ${PB.sev==='i'?'selected':''}>Info</option></select><input id="pbQ" placeholder="Search" aria-label="Search problems" value="${esc(PB.q)}">${PB.gone.size?`<button class="ghost" id="pbD" title="List them again">${ic('eye-off')}Dismissed ${PB.gone.size}</button>`:''}</div>
+  <div class="scroll">${shown.length?`<button class="pg" id="pbF">${ic(PB.fold?'chevron-right':'chevron-down')}<span class="dot" style="background:${PB.tab==='Project'?'var(--amber)':'var(--sky)'}"></span>${PB.tab==='Project'?'Level: northern_reach':'Level streaming: northern_reach'}<span class="mut" style="font-weight:400">${shown.length}</span></button>`+(PB.fold?'':shown.map(i=>`<div class="pi new ${i.w?'w':''} ${PB.open===i.id?'open':''}"><button data-pi="${i.id}" aria-expanded="${PB.open===i.id}">${ic(i.w?'triangle-alert':'info')}<span class="tt">${esc(i.t)}</span><span class="mono mut" style="font-size:12px">${i.n}</span><span class="mut" style="font-size:12px">${i.w?'Level files':'Level streaming'}</span></button>${PB.open===i.id?`<div class="d"><span>${i.d}</span>${i.file?`<span class="mono" style="font-size:12px">${i.file}</span>`:''}<div class="row" style="gap:4px"><button class="out" data-pa="${i.id}">${i.s?'Select these objects':'Show the region'}</button><button class="ghost" data-pd="${i.id}" style="font-size:13px">${ic('eye-off')}Dismiss</button></div></div>`:''}</div>`).join('')):`<div class="empty" style="padding-top:70px">${ic(PB.q||PB.sev!=='all'?'search':'circle-check')}<b>${PB.q||PB.sev!=='all'?'Nothing matches':{Code:'No code problems',Performance:'Nothing to tune',Project:'The project is healthy',Editor:'The editor is responsive'}[PB.tab]}</b></div>`}</div>`;
+  $('#pbX').onclick=()=>{W.hidden=true;$('#probBtn').classList.remove('on')};
+  $$('[data-pt]').forEach(b=>b.onclick=()=>{PB.tab=b.dataset.pt;problems()});
+  $('#pbS').onchange=e=>{PB.sev=e.target.value;problems()};
+  $('#pbQ').oninput=e=>{PB.q=e.target.value;problems();const q=$('#pbQ');q.focus();q.setSelectionRange(PB.q.length,PB.q.length)};
+  if($('#pbD'))$('#pbD').onclick=()=>{PB.gone.clear();problems()};
+  if($('#pbF'))$('#pbF').onclick=()=>{PB.fold=!PB.fold;problems()};
+  $$('[data-pi]').forEach(b=>b.onclick=()=>{PB.open=PB.open===b.dataset.pi?null:b.dataset.pi;problems()});
+  $$('[data-pd]').forEach(b=>b.onclick=()=>{PB.gone.add(b.dataset.pd);problems()});
+  $$('[data-pa]').forEach(b=>b.onclick=()=>{const i=PB.items.find(x=>x.id===b.dataset.pa);if(i.s)selectAll(i.s);else{S.tab='regions';S.regSel=[i.r];render()}});
+  const t=W.querySelector('.wt');t.onpointerdown=e=>{if(e.target.closest('button'))return;const x=e.clientX-W.offsetLeft,y=e.clientY-W.offsetTop;t.setPointerCapture(e.pointerId);t.onpointermove=v=>{W.style.left=Math.max(0,Math.min($('#app').clientWidth-W.offsetWidth,v.clientX-x))+'px';W.style.top=Math.max(0,Math.min($('#app').clientHeight-60,v.clientY-y))+'px'};t.onpointerup=()=>t.onpointermove=null}}
+function showProblems(tab){const W=$('#prob');if(tab)PB.tab=tab;W.hidden=false;$('#probBtn').classList.add('on');if(!W.style.left){const A=$('#app');W.style.width=Math.min(900,$('.center').clientWidth-24)+'px';W.style.left=Math.max(12,Math.min(60,$('.center').clientWidth-W.offsetWidth-12))+'px';W.style.top=Math.max(80,A.clientHeight-W.offsetHeight-44)+'px'}problems()}
+
+/* ---- menus ---- */
+const MENUS={topview:()=>[['File Explorer'],['Problems',()=>showProblems()],['Agent Chat'],0,['Command Palette'],0,['Full Screen'],['Zoom In'],['Zoom Out'],['Reset Zoom']],
+ view:()=>[['Toggle Grid',()=>{S.grid=!S.grid;draw()}],0,['Viewport controls'],['Camera controls'],0,['Regions',()=>{S.tab='regions';render()},,1],['Layers',()=>{S.tab='layers';render()},,1]],
+ go:()=>[['Focus Selected',()=>focusOn(byId[S.sel[0]]),,0,!S.sel.length||!loaded(byId[S.sel[0]])],0,['Open Regions Around Camera',()=>openRegions(around()),,1,!S.split]],
+ overlays:()=>[['Performance'],['GPU pipeline'],['Render stats'],['Stats'],['Warnings'],['Region bounds',()=>{S.bounds=!S.bounds;draw()},S.bounds,1],['Camera controls',null,true]]};
+let pop=null,popBtn;const shut=()=>{pop?.remove();pop=null;popBtn?.classList.remove('on');popBtn=null};
+document.addEventListener('pointerdown',e=>{if(pop&&!pop.contains(e.target)&&!popBtn.contains(e.target))shut()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pop){const b=popBtn;shut();b.focus()}});
+$$('[data-menu]').forEach(b=>{b.setAttribute('aria-haspopup','menu');b.onclick=()=>{if(popBtn===b)return shut();shut();popBtn=b;b.classList.add('on');pop=document.createElement('div');pop.className='pop';
+  MENUS[b.dataset.menu]().forEach(m=>{if(!m)return pop.append(document.createElement('hr'));const e=document.createElement('button');e.innerHTML=(m[2]?ic('check'):'')+m[0];if(m[3])e.className='new';e.disabled=!!m[4];e.onclick=()=>{shut();m[1]?.()};pop.append(e)});
+  const r=b.getBoundingClientRect(),a=$('#app').getBoundingClientRect();pop.style.left=r.left-a.left+'px';pop.style.top=r.bottom-a.top+2+'px';$('#app').append(pop)}});
+
+/* ---- viewport ---- */
+const cv=$('#cv'),g=cv.getContext('2d');let W=0,H=0,topDown=false,queued=false,picks=[];
+function draw(){if(!queued){queued=true;requestAnimationFrame(paint)}}
+function view(x,y,z){x-=cam.x;y-=cam.y;z-=cam.z;const c=Math.cos(cam.yaw),s=Math.sin(cam.yaw),X=x*c+z*s,D=x*s-z*c,p=topDown?-Math.PI/2:cam.pitch,cp=Math.cos(p),sp=Math.sin(p);return[X,y*cp-D*sp,D*cp+y*sp]}
+const scr=p=>{const f=Math.min(W,H*1.6)*.75;return[W/2+p[0]/p[2]*f,H/2-p[1]/p[2]*f]};
+function poly(P,fill,stroke){const q=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],A=a[2]>2,B=b[2]>2;if(A)q.push(a);if(A!==B){const t=(2-a[2])/(b[2]-a[2]);q.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,2])}}if(q.length<3)return;g.beginPath();q.forEach((p,i)=>{const s=scr(p);i?g.lineTo(...s):g.moveTo(...s)});g.closePath();if(fill){g.fillStyle=fill;g.fill();g.strokeStyle=fill;g.lineWidth=1;g.stroke()}if(stroke){g.strokeStyle=stroke;g.stroke()}}
+function line(a,b,col,w=1){let p=view(...a),q=view(...b);if(p[2]<2&&q[2]<2)return;const cut=(m,n)=>{const t=(2-m[2])/(n[2]-m[2]);return[m[0]+(n[0]-m[0])*t,m[1]+(n[1]-m[1])*t,2]};if(p[2]<2)p=cut(p,q);else if(q[2]<2)q=cut(q,p);g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(...scr(p));g.lineTo(...scr(q));g.stroke()}
+const shade=(c,k,dist)=>{const f=Math.max(.12,1-dist/3600)*k;return`rgb(${c.map(v=>Math.round(v*f)).join()})`};
+function paint(){queued=false;const b=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;W=b.width;H=b.height;if(!W||!H)return;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#000';g.fillRect(0,0,W,H);picks=[];
+  const game=S.playing&&S.game,open=i=>game||!S.split||S.open.has(i),far=S.range*2.2;
+  if(game){const s=g.createLinearGradient(0,0,0,H*.6);s.addColorStop(0,'#1d2a3a');s.addColorStop(1,'#59646b');g.fillStyle=s;g.fillRect(0,0,W,H)}
+  const Q=[];for(let r=0;r<32;r++)for(let c=0;c<32;c++){if(!open(rid(c>>2,r>>2)))continue;const x=c*128,z=r*128,d=Math.hypot(x+64-cam.x,z+64-cam.z);Q.push([d,x,z])}
+  Q.sort((a,b)=>b[0]-a[0]).forEach(([d,x,z])=>{const l=land(x+64,z+64);poly([view(x,0,z),view(x+128,0,z),view(x+128,0,z+128),view(x,0,z+128)],shade(l?[104,88,62]:[30,48,66],l?.93+((x*7+z*3)%5)*.02:1,d))});
+  if(S.grid&&!game)for(let i=0;i<=32;i++){const c=i%4?'#ffffff0d':'#ffffff26';line([i*128,0,0],[i*128,0,SIZE],c);line([0,0,i*128],[SIZE,0,i*128],c)}
+  if(S.bounds&&S.split&&!game){for(const m of Object.values(regions)){const x=m.c*R,z=m.r*R,o=S.open.has(m.id);if(o){line([x,1,z],[x+R,1,z],'#3b82f6aa',1.5);line([x,1,z],[x,1,z+R],'#3b82f6aa',1.5);line([x+R,1,z],[x+R,1,z+R],'#3b82f6aa',1.5);line([x,1,z+R],[x+R,1,z+R],'#3b82f6aa',1.5)}
+     const p=view(x+R/2,0,z+R/2);if(p[2]>150&&p[2]<2600){const s=scr(p);g.font=`${Math.max(10,Math.min(26,9000/p[2]))}px Arial`;g.textAlign='center';g.fillStyle=o?'#93c5fd99':'#6b6b6b';g.fillText(o?m.id:m.id+' closed',...s)}}}
+  const L=[];const add=(o,w,h,d,col,tree,named)=>{const D=Math.hypot(o.x-cam.x,o.z-cam.z);let st=false;if(game){const lay=named&&layerOf(o);if(lay&&lay.now!=='Active')return;const reach=far*Math.max(1,Math.max(w,h,d)/30);if((S.stream||S.split)&&D>reach&&!o.always){if(!S.standins)return;st=true}}else{const lay=named&&layerOf(o);if(lay&&!lay.vis)return}
+     if(D<3600)L.push({D,o,w,h,d,col,tree,named,st})};
+  for(const m of Object.values(regions))if(open(m.id))m.props.forEach(p=>p.k==='tree'?add(p,12*p.s,34*p.s,12*p.s,[62,92,58],true):add(p,14*p.s,8*p.s,11*p.s,[112,108,102]));
+  for(const o of objects)if(o.h&&o.visible&&(open(at(o.x,o.z))||o.always))add(o,o.w,o.h,o.d,o.layer?[150,112,78]:[152,146,136],false,true);
+  L.sort((a,b)=>b.D-a.D).forEach(({D,o,w,h,d,col,tree,named,st})=>{const y=o.y||0,x0=o.x-w/2,x1=o.x+w/2,z0=o.z-d/2,z1=o.z+d/2,V=(x,yy,z)=>view(x,yy,z);if(st){const m=(col[0]+col[1]+col[2])/3;col=[m*.8+18,m*.85+20,m*.9+24]}
+    if(tree){const b=V(o.x,y,o.z);if(b[2]<4)return;const t=V(o.x,y+h,o.z);if(t[2]<4)return;const s=scr(b),u=scr(t),r=w/b[2]*Math.min(W,H*1.6)*.75*.8;if(u[1]>H||s[0]<-60||s[0]>W+60)return;g.fillStyle=shade(col,1.05,D);g.beginPath();g.moveTo(...u);g.lineTo(s[0]-r,s[1]);g.lineTo(s[0],s[1]+r*.25);g.fill();g.fillStyle=shade(col,.65,D);g.beginPath();g.moveTo(...u);g.lineTo(s[0]+r,s[1]);g.lineTo(s[0],s[1]+r*.25);g.fill();return}
+    const F=[];if(cam.x<x0)F.push([[x0,y,z0],[x0,y,z1],[x0,y+h,z1],[x0,y+h,z0],.72]);if(cam.x>x1)F.push([[x1,y,z0],[x1,y,z1],[x1,y+h,z1],[x1,y+h,z0],.6]);if(cam.z>z1)F.push([[x0,y,z1],[x1,y,z1],[x1,y+h,z1],[x0,y+h,z1],.9]);if(cam.z<z0)F.push([[x0,y,z0],[x1,y,z0],[x1,y+h,z0],[x0,y+h,z0],.5]);if(cam.y>y+h)F.push([[x0,y+h,z0],[x1,y+h,z0],[x1,y+h,z1],[x0,y+h,z1],1.15]);
+    const on=named&&!game&&S.sel.includes(o.id);F.forEach(f=>poly(f.slice(0,4).map(p=>V(...p)),shade(col,f[4],D),on?'#facc15':null));
+    if(named){const c=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].flatMap(([x,z])=>[V(x,y,z),V(x,y+h,z)]).filter(p=>p[2]>2).map(scr);if(c.length){const X=c.map(p=>p[0]),Y=c.map(p=>p[1]);picks.push({id:o.id,a:Math.min(...X)-3,b:Math.max(...X)+3,c:Math.min(...Y)-3,d:Math.max(...Y)+3})}}});
+}
+function focusOn(o){if(!o||!loaded(o)||!o.h)return;topDown=false;$('#topv').classList.remove('on');const d=130+Math.max(o.w,o.h,o.d)*1.7;cam.yaw=.45;cam.pitch=-.22;cam.x=o.x-Math.sin(cam.yaw)*d;cam.z=o.z+Math.cos(cam.yaw)*d;cam.y=o.h*.5+d*.24;draw();map()}
+let look=false;const keys=new Set();
+cv.oncontextmenu=e=>e.preventDefault();
+cv.onpointerdown=e=>{cv.focus({preventScroll:true});if(e.button===2){look=true;cv.setPointerCapture(e.pointerId);loop()}else if(e.button===0&&!(S.playing&&S.game)){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,h=picks.filter(p=>x>=p.a&&x<=p.b&&y>=p.c&&y<=p.d).at(-1);S.sel=h?[h.id]:[];if(h){S.folds.add(byId[h.id].folder)}render();if(h)$('#tree .sel')?.scrollIntoView({block:'nearest'})}};
+cv.onpointermove=e=>{if(!look)return;cam.yaw+=e.movementX*.004;if(!topDown)cam.pitch=Math.max(-1.45,Math.min(.6,cam.pitch-e.movementY*.004));draw();map()};
+cv.onpointerup=cv.onpointercancel=()=>look=false;
+cv.onkeydown=e=>{const k=e.key.toLowerCase();if(k==='f'&&!look)focusOn(byId[S.sel[0]]);if('wasdeq'.includes(k)&&look){keys.add(k);e.preventDefault()}};window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();look=false});
+let last=0;function loop(t){if(!look){last=0;return}const d=last&&t?Math.min(.05,(t-last)/1000):0;last=t||0;const v=S.speed*5*d,s=Math.sin(cam.yaw),c=Math.cos(cam.yaw),f=(keys.has('w')?1:0)-(keys.has('s')?1:0),r=(keys.has('d')?1:0)-(keys.has('a')?1:0),u=(keys.has('e')?1:0)-(keys.has('q')?1:0);if(f||r||u){cam.x=Math.max(0,Math.min(SIZE-1,cam.x+(s*f+c*r)*v));cam.z=Math.max(0,Math.min(SIZE-1,cam.z+(-c*f+s*r)*v));cam.y=Math.max(6,Math.min(1500,cam.y+u*v));draw();map()}requestAnimationFrame(loop)}
+new ResizeObserver(draw).observe($('#vp'));
+
+/* ---- the rest ---- */
+function footer(){$('#tasks span').textContent=S.tasks?`Tasks ${S.tasks}`:'Tasks'}
+function render(){const d=isDirty();$('#tabDot').hidden=!d;$('#tabIcon').hidden=d;$('#save').disabled=!d||S.playing;
+  $('#play').disabled=S.playing;$('#stop').disabled=!S.playing;$('#modeName').textContent=S.playing?'Playing':'Editing';$('#modeDot').style.background=S.playing?'#22c55e':'#555';
+  $('#vpTitle').hidden=S.playing;$('#vpTabs').hidden=!S.playing;$('#tVp').classList.toggle('on',!S.game);$('#tGame').classList.toggle('on',S.game);$('#floats').hidden=S.playing&&S.game;
+  tree();tabs();footer();draw()}
+$('#save').onclick=save;
+$('#play').onclick=()=>{S.playing=true;S.game=true;S.layers.forEach(l=>l.now=l.start);render()};
+$('#stop').onclick=()=>{S.playing=false;render()};
+$('#tVp').onclick=()=>{S.game=false;render()};$('#tGame').onclick=()=>{S.game=true;render()};
+$('#probBtn').onclick=()=>$('#prob').hidden?showProblems():$('#pbX').click();
+$('#spdDn').onclick=()=>{S.speed=Math.max(5,S.speed-5);$('#spd').textContent=S.speed.toFixed(1)};$('#spdUp').onclick=()=>{S.speed+=5;$('#spd').textContent=S.speed.toFixed(1)};
+let keepY=150;$('#topv').onclick=()=>{topDown=!topDown;$('#topv').classList.toggle('on',topDown);if(topDown){keepY=cam.y;cam.y=1500}else cam.y=keepY;draw()};
+$('#mark').onchange=e=>document.body.classList.toggle('mark',e.target.checked);
+$('#split').onpointerdown=e=>{const s=$('#split'),h=$('#hier'),y=e.clientY,b=h.offsetHeight;s.setPointerCapture(e.pointerId);s.onpointermove=v=>h.style.flexBasis=Math.max(150,Math.min(h.parentElement.clientHeight-220,b+v.clientY-y))+'px';s.onpointerup=()=>s.onpointermove=null};
+const GO={regions(){S.tab='regions';S.regSel=['E4'];render()},unloaded(){S.folds.add('forest');S.open.delete(at(byId.hut.x,byId.hut.z));selectAll(['hut'])},problems(){PB.open='v';PB.fold=false;PB.q='';PB.sev='all';showProblems('Performance')},layers(){S.tab='layers';render()},world(){S.tab='world';S.cards.add('streaming');S.cards.add('files');render()}};
+$$('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go!=='problems'&&!$('#prob').hidden)$('#pbX').click();GO[b.dataset.go]()});
+render();
+</script>
+</body>
+</html>
