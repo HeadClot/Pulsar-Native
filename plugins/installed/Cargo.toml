@@ -232,6 +232,7 @@ pulsar_gravity = { workspace = true }
 pulsar_net = { path = "../../crates/core/pulsar_net" }
 # The simulated scene a test stands in for, and what the apis cost (tests/plugin_api_costs.rs).
 physics_api = { workspace = true }
+helio-voxel-data = { workspace = true }
 character_api = { workspace = true }
 sprites_api = { workspace = true }
 pulsar_events = { workspace = true }

@@ -1,0 +1,225 @@
+diff --git a/src/components/character_controller.rs b/src/components/character_controller.rs
+index 273df5a..8130dde 100644
+--- a/src/components/character_controller.rs
++++ b/src/components/character_controller.rs
+@@ -497,6 +497,24 @@ fn settle(sim: &mut Sim) {
+     }
+ }
+ 
++/// PROTOTYPE: what a controller keeps of its speed is in the old frame.
++pub(crate) fn reframed(sim: &mut Sim, change: &crate::runtime::Reframe) {
++    sim.with_state::<State, _>(|state, sim| {
++        for t in state.controllers.values_mut() {
++            t.platform = None;
++            let Some(body) = sim.owner_body.get(&t.owner).and_then(|&h| sim.bodies.get(h)) else {
++                continue;
++            };
++            let at = sim.space.world(Group::of(body.user_data), body.position().translation);
++            // Only what is in the air keeps a speed of its own.
++            if !t.grounded {
++                let drift = crate::math::metres(t.drift);
++                t.drift = crate::math::single(change.velocity_of(at, drift));
++            }
++        }
++    });
++}
++
+ fn apply(sim: &mut Sim, part: Part) {
+     let Ok(news) = part.downcast::<News>() else {
+         return;
+diff --git a/src/components/mod.rs b/src/components/mod.rs
+index 54c3b53..5245345 100644
+--- a/src/components/mod.rs
++++ b/src/components/mod.rs
+@@ -6,6 +6,7 @@
+ //! and [`factories`] are the property panel's "Add component" entries.
+ 
+ mod character_controller;
++pub(crate) use character_controller::reframed as character_reframed;
+ mod collider;
+ mod collider_geometry;
+ #[cfg(feature = "gpu")]
+diff --git a/src/ground.rs b/src/ground.rs
+index f849583..4757f15 100644
+--- a/src/ground.rs
++++ b/src/ground.rs
+@@ -316,6 +316,25 @@ impl Ground {
+         });
+     }
+ 
++    /// PROTOTYPE: the frame changed. All ground is where the scene has it now
++    /// without having gone there; all but `still`'s goes on moving.
++    pub fn reframed(&mut self, sim: &mut Sim, still: Entity) {
++        for (&key, source) in &mut self.sources {
++            source.motion.reframed(source.object() != Some(still));
++            for (&(_, cell, group), anchor) in self.anchors.iter().filter(|(part, _)| part.0 == key)
++            {
++                let Some(body) = sim.bodies.get_mut(anchor.body) else {
++                    continue;
++                };
++                body.set_body_type(kind(&source.motion), false);
++                body.set_linvel(Vector::ZERO, false);
++                body.set_angvel(Vector::ZERO, false);
++                body.set_position(anchored(&sim.space, group, source.motion.now(), cell), false);
++                sim.colliders.touch_body(body);
++            }
++        }
++    }
++
+     /// Sends ground that moves on its way for a run that ends `seconds` from
+     /// now.
+     pub fn aim(&mut self, sim: &mut Sim, seconds: f32) {
+diff --git a/src/lib.rs b/src/lib.rs
+index ca1ccd2..9b39cee 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -75,7 +75,7 @@ pub use file_types::{
+ /// Asking and pushing the simulated scene, for the game's own Rust code
+ /// (`crate::plugins::physics`). Another plugin uses `physics_api`.
+ pub use physics_api::world as physics;
+-pub use runtime::{simulated_counts, simulation_running, wait_idle};
++pub use runtime::{reframe, simulated_counts, simulation_running, wait_idle, Reframe};
+ 
+ #[cfg(test)]
+ mod golden_metadata;
+diff --git a/src/motion.rs b/src/motion.rs
+index 538f71b..aca5753 100644
+--- a/src/motion.rs
++++ b/src/motion.rs
+@@ -60,6 +60,15 @@ impl Motion {
+         }
+     }
+ 
++    /// PROTOTYPE: it is where the scene has it, without having gone there;
++    /// `moves` if it goes on from there.
++    pub fn reframed(&mut self, moves: bool) {
++        *self = Self {
++            moves,
++            ..Self::new(self.next)
++        };
++    }
++
+     pub fn now(&self) -> &Placement {
+         &self.now
+     }
+diff --git a/src/runtime.rs b/src/runtime.rs
+index 12dd5ab..918cc98 100644
+--- a/src/runtime.rs
++++ b/src/runtime.rs
+@@ -122,6 +122,8 @@ struct Inbox {
+     drivers: Option<Vec<Arc<dyn BodyDriver>>>,
+     dt: f32,
+     shutdown: bool,
++    /// PROTOTYPE: the frame everything is measured in changed.
++    reframe: Option<Reframe>,
+ }
+ 
+ #[derive(Default)]
+@@ -307,7 +309,7 @@ fn simulation_thread(shared: Arc<Shared>, ctx: &TaskContext, mut config: (SimCon
+     ctx.set_phase("Simulating");
+     loop {
+         ctx.set_idle(true);
+-        let (parts, pushes, around, drivers, changed, dt, handled) = {
++        let (parts, pushes, around, drivers, changed, dt, reframe, handled) = {
+             let mut inbox = lock(&shared.inbox);
+             while inbox.parts.is_empty()
+                 && inbox.pushes.is_empty()
+@@ -332,6 +334,7 @@ fn simulation_thread(shared: Arc<Shared>, ctx: &TaskContext, mut config: (SimCon
+                 inbox.drivers.take(),
+                 inbox.config.take(),
+                 std::mem::take(&mut inbox.dt),
++                inbox.reframe.take(),
+                 handled,
+             )
+         };
+@@ -362,6 +365,9 @@ fn simulation_thread(shared: Arc<Shared>, ctx: &TaskContext, mut config: (SimCon
+                 sim.pull(around.gravity);
+                 Floating::show(&mut sim, around.waters);
+             }
++            if let Some(change) = reframe {
++                sim.reframe(&change);
++            }
+             if let Some(drivers) = drivers {
+                 sim.drivers = drivers;
+             }
+@@ -897,6 +903,60 @@ fn read_parts(
+     parts
+ }
+ 
++// ---------------------------------------------------------------------------
++// PROTOTYPE: a change of reference frame
++// ---------------------------------------------------------------------------
++
++/// PROTOTYPE. The frame the world is measured in changed: a point at `p` is at
++/// `rotation * p + translation`, and what moved at `v` there moves at
++/// `rotation * (v - velocity - spin x (p - about))`. The caller moves every
++/// object's `Transform` itself, in the same frame.
++#[derive(Clone, Copy, Debug)]
++pub struct Reframe {
++    pub rotation: glam::DQuat,
++    pub translation: glam::DVec3,
++    pub velocity: glam::DVec3,
++    pub spin: glam::DVec3,
++    pub about: glam::DVec3,
++    /// The object that stands still from now on.
++    pub still: Entity,
++}
++
++impl Reframe {
++    /// `v` of something at `p`, both of the old frame, in the new one.
++    pub(crate) fn velocity_of(&self, p: glam::DVec3, v: glam::DVec3) -> glam::DVec3 {
++        self.rotation * (v - self.velocity - self.spin.cross(p - self.about))
++    }
++}
++
++/// PROTOTYPE. Tell the simulation, after the objects were moved: before the
++/// next tick. `before` is where each body's object was.
++pub fn reframe(
++    world: &mut World,
++    state: &mut ComponentRuntimeState,
++    change: Reframe,
++    before: &[(Entity, glam::DVec3)],
++) {
++    use pulsar_world_registry::pulsar_scene_model::attachments;
++    for &(owner, at) in before {
++        for instance in attachments::instances(world, owner) {
++            let Some(mut body) = world.get_mut::<crate::components::RigidBodyComponent>(instance)
++            else {
++                continue;
++            };
++            let v = glam::Vec3::from_array(body.linear_velocity).as_dvec3();
++            let w = glam::Vec3::from_array(body.angular_velocity).as_dvec3();
++            body.linear_velocity = change.velocity_of(at, v).as_vec3().to_array();
++            body.angular_velocity = (change.rotation * (w - change.spin)).as_vec3().to_array();
++        }
++    }
++    let Some(session) = state.scope_mut().resource_mut::<PhysicsSession>() else {
++        return;
++    };
++    session.streams.rides.clear();
++    lock(&session.shared.inbox).reframe = Some(change);
++}
++
+ // ---------------------------------------------------------------------------
+ // Diagnostics
+ // ---------------------------------------------------------------------------
+diff --git a/src/sim.rs b/src/sim.rs
+index 71f2477..8d49aa5 100644
+--- a/src/sim.rs
++++ b/src/sim.rs
+@@ -259,6 +259,15 @@ impl Default for Sim {
+ }
+ 
+ impl Sim {
++    /// PROTOTYPE: see [`crate::Reframe`]. Bodies are put where their objects
++    /// are by the rows that follow; here is what rows do not say.
++    pub(crate) fn reframe(&mut self, change: &crate::runtime::Reframe) {
++        let mut ground = std::mem::take(&mut self.ground);
++        ground.reframed(self, change.still);
++        self.ground = ground;
++        crate::components::character_reframed(self, change);
++    }
++
+     /// One whose bodies all fall with `gravity`.
+     #[cfg(test)]
+     pub fn with_gravity(gravity: [f32; 3]) -> Self {

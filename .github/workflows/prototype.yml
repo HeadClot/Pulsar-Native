@@ -1,0 +1,50 @@
+# PROTOTYPE branch only: runs the Orrery step 1 tests, which the engine's CI skips below 1.0.0.
+name: Orrery prototype
+on:
+  push:
+    branches: [orrery-prototype]
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CARGO_PROFILE_RELEASE_DEBUG: "0"
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Put the prototype plugins in place
+        run: |
+          git -C plugins/vendor/voxel fetch https://github.com/HeadClot/Plugin_Voxel orrery-contracts
+          git -C plugins/vendor/voxel checkout FETCH_HEAD
+          git -C plugins/vendor/physics_plugin apply "$GITHUB_WORKSPACE/ci-prototype/physics.patch"
+      - uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
+        with:
+          rustflags: ""
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+      - name: Install Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libssl-dev libglib2.0-dev libgtk-3-dev \
+            libsoup-3.0-dev libjavascriptcoregtk-4.1-dev \
+            libxkbcommon-x11-0 libxkbcommon-x11-dev libasound2-dev libudev-dev \
+            clang libclang-dev mesa-vulkan-drivers
+      - name: Build
+        run: >
+          cargo build --release -p installed_plugins -p profiling_impl -p scenedb_impl
+          -p pulsar_workspace_hack --features scenedb_impl/gpu --lib
+      - name: Prototype tests
+        run: >
+          cargo test --release -p installed_plugins -p profiling_impl -p scenedb_impl
+          -p pulsar_workspace_hack --features scenedb_impl/gpu --no-fail-fast
+          --test reframe_prototype --test packaged_digs_prototype --test plugin_api_costs
+          -- --nocapture

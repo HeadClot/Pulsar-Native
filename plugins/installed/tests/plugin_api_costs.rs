@@ -25,6 +25,7 @@ use engine_fs::virtual_fs;
 use glam::{DVec3, Vec3};
 use installed_plugins::sprites_plugin::sprites_component::SpriteComponent;
 use installed_plugins::{character_plugin, physics_plugin, voxel_plugin};
+use helio_voxel_data::terrain::VoxelTerrain;
 use physics_api::body::RigidBody;
 use physics_api::character::CharacterController;
 use physics_api::world::{Filter, Placed, Ray, Shape};
@@ -83,6 +84,7 @@ const MEASURED: &[&str] = &[
     "pulsar.character.api",
     "pulsar.physics.api",
     "pulsar.sprites.api",
+    "pulsar.voxel.api",
 ];
 
 struct Counting;
@@ -263,6 +265,14 @@ fn a_component_costs_others_what_it_costs_its_plugin() {
         characters.world_input,
         |character| &mut character.world_input,
         [[1.0; 3], [0.5; 3]],
+    );
+    let terrains = VoxelTerrain::resolve().unwrap();
+    hold::<VoxelTerrainComponent, _>(
+        "voxel terrain",
+        |world, object| terrains.on(world, object),
+        terrains.gravity,
+        |terrain| &mut terrain.gravity,
+        [1.0, 2.0],
     );
     let sprites = Sprite::resolve().unwrap();
     hold::<SpriteComponent, _>(
