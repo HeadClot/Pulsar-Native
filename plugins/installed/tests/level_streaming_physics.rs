@@ -20,6 +20,9 @@ use blueprint_game::component;
 /// Floor tiles are this long, and their top is at 0.
 const TILE: f64 = 20.0;
 
+/// The project that is open is one for the whole process.
+static PROJECT: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 fn at(id: &str, position: [f64; 3], components: Vec<Value>) -> Value {
     json!({
         "id": id, "name": id, "object_type": "Empty",
@@ -63,6 +66,7 @@ fn tick(game: &mut TickLoop) {
 
 #[test]
 fn what_moves_has_ground_under_it_wherever_it_goes() {
+    let _project = PROJECT.lock().unwrap_or_else(|failed| failed.into_inner());
     let project = tempfile::tempdir().unwrap();
     // 6 km of floor along x, every other tile with a body that never moves.
     let mut objects: Vec<Value> = (-150..150)
@@ -162,5 +166,84 @@ fn what_moves_has_ground_under_it_wherever_it_goes() {
     assert!(
         most < cells / 2,
         "most of the level was out: {most} of {cells}"
+    );
+}
+
+/// Streaming takes nothing from what moves. A body that flies low over the
+/// floor is where it would be if the whole level were in the world, in every
+/// tick. A ball that rolls over the seams of the floor bounces at them, which
+/// makes a metre out of a millionth of one, streaming or not: it is compared
+/// for its first seams, and stays on the floor to the end.
+#[test]
+fn what_moves_goes_the_same_way_with_streaming_and_without() {
+    let _project = PROJECT.lock().unwrap_or_else(|failed| failed.into_inner());
+    let go = |streams: bool| {
+        let project = tempfile::tempdir().unwrap();
+        let mut objects: Vec<Value> = (-60..60)
+            .map(|n| {
+                let half = TILE * 0.5;
+                let collider = json!({ "half_extents": [half, 0.5, half] });
+                let floor = vec![component("ColliderComponent", collider)];
+                at(&format!("tile{n}"), [f64::from(n) * TILE, -0.5, 0.0], floor)
+            })
+            .collect();
+        let moves = |speed: f64, gravity: f64| {
+            body(json!({
+                "linear_velocity": [speed, 0.0, 0.0],
+                "linear_damping": 0.0,
+                "gravity_scale": gravity,
+            }))
+        };
+        let start = -1100.0;
+        objects.push(at(
+            "rolls",
+            [start, 0.55, 0.0],
+            vec![ball(), moves(60.0, 1.0)],
+        ));
+        objects.push(at(
+            "flies",
+            [start, 1.5, 4.0],
+            vec![ball(), moves(120.0, 0.0)],
+        ));
+        let level = json!({
+            "version": "2.3", "objects": objects, "components": {}, "metadata": {},
+            "world_settings": {
+                "level_streaming": streams,
+                "streaming_cell_size": 32.0,
+                "streaming_load_range": 100.0
+            },
+        });
+        std::fs::write(project.path().join("a.level"), level.to_string()).unwrap();
+        pulsar_content::set_current(Some(ContentRoot::project(project.path())));
+        let mut game = TickLoop::new(TickMode::Fixed { dt: HEADLESS_STEP }, 0);
+        game.request_level("a.level");
+        game.process_level_requests().expect("it loads");
+        assert_eq!(game.level_streaming().is_some(), streams);
+        let ticks = (10.0 / HEADLESS_STEP.as_secs_f64()) as usize;
+        let way = (0..ticks).map(|_| {
+            tick(&mut game);
+            ["rolls", "flies"].map(|id| position(&game, id))
+        });
+        way.collect::<Vec<_>>()
+    };
+    let (whole, streamed) = (go(false), go(true));
+    let apart = |step: usize, body: usize| {
+        let (is, was): ([f64; 3], [f64; 3]) = (streamed[step][body], whole[step][body]);
+        let apart = is.iter().zip(was).map(|(a, b)| (a - b).abs());
+        apart.fold(0.0, f64::max)
+    };
+    for step in 0..whole.len() {
+        let [rolls, flies] = streamed[step];
+        assert!(apart(step, 1) < 1.0e-6, "tick {step}: it flies {flies:?}");
+        assert!(
+            step > 100 || apart(step, 0) < 1.0e-4,
+            "tick {step}: it rolls {rolls:?}"
+        );
+        assert!(rolls[1] > 0.4, "tick {step}: it fell, {rolls:?}");
+    }
+    let [rolls, flies] = streamed.last().unwrap();
+    assert!(
+        flies[0] > 50.0 && rolls[0] > -900.0,
+        "they went far: {rolls:?}, {flies:?}"
     );
 }
