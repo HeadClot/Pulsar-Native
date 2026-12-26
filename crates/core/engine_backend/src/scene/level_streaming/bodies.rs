@@ -21,6 +21,14 @@ const AHEAD_SECONDS: f64 = 2.0;
 const NOW_SECONDS: f64 = 0.5;
 /// Metres around a body beyond that, for what pushes it all of a sudden.
 const AROUND: f64 = 4.0;
+/// Metres a body may be off the way it was going before its cells are looked
+/// for again; so much more around it is looked at.
+const SLACK: f64 = 2.0;
+/// The seconds it may go on that way before they are, and so much further ahead
+/// is looked at.
+const GOES_ON_SECONDS: f64 = 0.25;
+/// Its multiples are spread evenly between whole numbers.
+const GOLDEN: f64 = 0.618_033_988_749_895;
 /// How much further off, as a share of a smallest cell, a body lets go of a
 /// cell, so one at its edge does not make it come and go.
 const LEAVE_BEYOND: f64 = 0.25;
@@ -34,6 +42,29 @@ pub struct StreamingBody {
     pub velocity: [f64; 3],
     /// How far its shape goes from `position`, in metres.
     pub radius: f64,
+}
+
+impl StreamingBody {
+    /// Whether what was found for `was` holds for this: it went on the way
+    /// `was` went, for at most `share` of the time it may, and goes on so.
+    fn goes_on_from(&self, was: &Self, share: f64) -> bool {
+        let axes = [0, 1, 2];
+        let moved = axes.map(|axis| self.position[axis] - was.position[axis]);
+        let dot = |a: [f64; 3], b: [f64; 3]| axes.map(|axis| a[axis] * b[axis]).iter().sum::<f64>();
+        let speed = dot(was.velocity, was.velocity);
+        let seconds = if speed > 0.0 {
+            (dot(moved, was.velocity) / speed).max(0.0)
+        } else {
+            0.0
+        };
+        let off = |axis: usize| {
+            (moved[axis] - was.velocity[axis] * seconds).abs()
+                + (self.velocity[axis] - was.velocity[axis]).abs() * AHEAD_SECONDS
+        };
+        self.radius == was.radius
+            && seconds <= GOES_ON_SECONDS * share
+            && axes.into_iter().all(|axis| off(axis) <= SLACK)
+    }
 }
 
 /// A plugin's bodies ([`StreamingBody`]).
@@ -77,7 +108,8 @@ pub(super) struct Needed {
     solid: HashMap<Place, usize>,
     /// The grid levels those are on.
     levels: BTreeSet<i32>,
-    /// The bodies as last seen, each with the cells it needs.
+    /// The bodies as they were when their cells were looked for, each with
+    /// the cells it needs.
     bodies: Vec<(StreamingBody, Vec<(usize, Need)>)>,
     cells: HashMap<usize, Need>,
 }
@@ -127,16 +159,21 @@ impl Needed {
             let numbers = body.position.iter().chain(&body.velocity);
             numbers.chain([&body.radius]).all(|n| n.is_finite())
         });
-        // Most lie still, and need what they needed.
+        // Most lie still or are where they were going, and need what they
+        // needed.
         let mut changed = bodies.len() != self.bodies.len();
         let mut known = std::mem::take(&mut self.bodies).into_iter();
         self.bodies = bodies
             .into_iter()
-            .map(|body| match known.next() {
-                Some((was, cells)) if was == body => (was, cells),
-                _ => {
-                    changed = true;
-                    (body, self.around(&body, plan))
+            .enumerate()
+            // Each has a time of its own, so they do not all look at once.
+            .map(|(n, body)| (0.5 + (n as f64 * GOLDEN).fract() * 0.5, body))
+            .map(|(share, body)| match known.next() {
+                Some((was, cells)) if body.goes_on_from(&was, share) => (was, cells),
+                before => {
+                    let cells = self.around(&body, plan);
+                    changed |= before.is_none_or(|(_, needed)| needed != cells);
+                    (body, cells)
                 }
             })
             .collect();
@@ -155,15 +192,16 @@ impl Needed {
     /// The cells `body` needs.
     fn around(&self, body: &StreamingBody, plan: &StreamedCells) -> Vec<(usize, Need)> {
         let smallest = plan.settings.cell_size;
-        let margin = body.radius.max(0.0) + AROUND;
+        let margin = body.radius.max(0.0) + AROUND + SLACK;
         let stay = margin + smallest * LEAVE_BEYOND;
+        let ahead = AHEAD_SECONDS + GOES_ON_SECONDS;
         let need = |cell: &Cell| {
-            if passes(body, NOW_SECONDS, margin, &cell.solid) {
+            if passes(body, NOW_SECONDS + GOES_ON_SECONDS, margin, &cell.solid) {
                 Some(Need::Now)
-            } else if passes(body, AHEAD_SECONDS, margin, &cell.solid) {
+            } else if passes(body, ahead, margin, &cell.solid) {
                 Some(Need::Soon)
             } else {
-                passes(body, AHEAD_SECONDS, stay, &cell.solid).then_some(Need::Stay)
+                passes(body, ahead, stay, &cell.solid).then_some(Need::Stay)
             }
         };
         let mut found = Vec::new();
@@ -173,7 +211,7 @@ impl Needed {
             let grown = stay + side * 0.5;
             let places = [0, 1, 2].map(|axis| {
                 let from = body.position[axis];
-                let to = from + body.velocity[axis] * AHEAD_SECONDS;
+                let to = from + body.velocity[axis] * ahead;
                 (
                     ((from.min(to) - grown) / side).floor(),
                     ((from.max(to) + grown) / side).floor(),

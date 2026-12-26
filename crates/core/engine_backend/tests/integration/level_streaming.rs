@@ -533,6 +533,71 @@ fn what_leaving_costs() {
     }
 }
 
+/// `just test-crate-release engine_backend --test integration what_bodies_cost
+/// -- --ignored --nocapture`
+#[test]
+#[ignore = "a measurement"]
+fn what_bodies_cost() {
+    use std::time::Instant;
+    let show = |what: &str, mut times: Vec<Duration>| {
+        times.sort();
+        let (middle, worst) = (times[times.len() / 2], times[times.len() - 1]);
+        println!("{what}: median {middle:?}, worst {worst:?}");
+    };
+    // 10 km of ground with ten solid objects every 10 m.
+    const PLACES: u32 = 1_000;
+    let objects = (0..PLACES * 10)
+        .map(|n| object(&format!("f{n}"), f64::from(n / 10) * 10.0, None, floor(4.0)))
+        .collect();
+    let (mut world, cells) = load(objects);
+    let mut cells = cells.unwrap();
+    let folder = tempfile::tempdir().unwrap();
+    let started = Instant::now();
+    let bytes = cells.keep_on_disk(&folder.path().join("cells")).unwrap();
+    println!(
+        "{} objects to disk: {bytes} bytes in {:?}",
+        PLACES * 10,
+        started.elapsed()
+    );
+    let mut streaming = LevelStreaming::new(cells);
+    let place = |n: u32| f64::from(n % PLACES) * 10.0;
+
+    let traveller = world.spawn();
+    let mut times = Vec::new();
+    for n in 1..200 {
+        world.insert(traveller, body(place(n * 137), 0.0));
+        let started = Instant::now();
+        tick(&mut streaming, &mut world, Duration::ZERO);
+        times.push(started.elapsed());
+        while !streaming.step(&mut world, &[[0.0; 3]], Duration::MAX) {}
+    }
+    show("a body put on ground that is on disk", times);
+
+    for count in [100, 1_000, 10_000] {
+        let bodies: Vec<_> = (0..count).map(|_| world.spawn()).collect();
+        for speed in [0.0, 30.0] {
+            for (n, entity) in bodies.iter().enumerate() {
+                world.insert(*entity, body(place(n as u32 * 7), speed));
+            }
+            tick(&mut streaming, &mut world, Duration::MAX);
+            let mut times = Vec::new();
+            for step in 1..100 {
+                for (n, entity) in bodies.iter().enumerate().filter(|_| speed > 0.0) {
+                    let x = place(n as u32 * 7) + speed * f64::from(step) / 60.0;
+                    world.insert(*entity, body(x, speed));
+                }
+                let started = Instant::now();
+                streaming.follow_bodies(&world);
+                times.push(started.elapsed());
+            }
+            show(&format!("{count} bodies at {speed} m/s, a tick"), times);
+        }
+        for entity in bodies {
+            world.despawn(entity);
+        }
+    }
+}
+
 #[test]
 fn content_of_a_destroyed_folder_does_not_come_back() {
     WAYS.map(content_of_a_destroyed_folder_does_not_come_back_with);
