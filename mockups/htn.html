@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task Network: proposal mockup</title>
+<style>
+/* Colours: themes/default.json, "Default Dark". Chrome: mockups/level-regions.html. Behavior editor: plugins/vendor/npcs/editor and its docs/*.png. */
+:root{color-scheme:dark;--bg:#0a0a0a;--fg:#fafafa;--soft:#d4d4d4;--mut:#8a8a8a;--line:#262626;--sec:#171717;--sec2:#262626;--red:#ef4444;--amber:#eab308;--blue:#3b82f6;--green:#22c55e}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.35 Arial,Helvetica,sans-serif;display:flex;flex-direction:column;min-width:1100px;min-height:640px;overflow:auto}
+[hidden]{display:none!important}
+svg.i{width:16px;height:16px;flex:none;display:block}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;text-align:left}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:1px solid var(--soft);outline-offset:1px}
+input,select{font:inherit;color:inherit}
+.sp{flex:1}.mut{color:var(--mut)}.row{display:flex;align-items:center}
+.scroll{overflow:auto;flex:1;min-height:0}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#525252e6;border-radius:5px;border:2px solid var(--bg)}::-webkit-scrollbar-corner{background:none}
+#note{flex:none;display:flex;align-items:center;gap:4px;height:36px;padding:0 10px;background:#10233f;color:#dbeafe;font-size:12px;border-bottom:1px solid #1d4ed8;white-space:nowrap}
+#note button{padding:4px 8px;border-radius:4px}#note button:hover,#note button.on{background:#1e40af}
+#note label{display:flex;gap:5px;align-items:center;cursor:pointer;margin-left:6px}
+#note select{background:#0b1a30;border:1px solid #1d4ed8;border-radius:4px;height:24px;max-width:250px}
+body.mark .new{outline:1px dashed #60a5fa;outline-offset:-1px}
+#props .sec{margin-top:4px;padding-top:10px}body.mark #props .sec.new{outline-offset:2px}
+.ghost{border-radius:5px;padding:4px 8px}.ghost:hover:not(:disabled),.ghost.on{background:var(--sec2)}
+.ic{width:24px;height:24px;justify-content:center;border-radius:4px;flex:none}.ic:hover:not(:disabled){background:var(--sec2)}.ic svg.i{width:14px;height:14px}
+.out{border:1px solid var(--line);border-radius:5px;padding:3px 9px;font-size:12.5px}.out:hover:not(:disabled){background:var(--sec2)}
+.but{background:var(--sec);border-radius:6px;height:28px;padding:0 11px;font-size:13.5px}.but:hover,.but.on{background:var(--sec2)}
+#app{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.top{display:grid;grid-template-columns:76px 1fr;height:72px;flex:none}
+.logo{grid-row:1/3;place-self:center;width:44px;height:44px;border-radius:9px;background:#000;display:grid;place-items:center}
+.menus{display:flex;align-items:center;height:36px}.menus button{padding:4px 11px;border-radius:5px}.menus button:hover{background:var(--sec2)}
+.run{display:flex;align-items:center;height:34px;padding-right:10px;font-size:15px}
+.run .big{background:var(--sec);border-radius:5px;height:32px;padding:0 16px;gap:10px}.run .big:hover:not(:disabled){background:var(--sec2)}
+.tabsTop{height:37px;flex:none;display:flex;align-items:flex-end;border-bottom:1px solid var(--line);padding-left:2px}
+.tabsTop>div{height:36px;display:flex;align-items:center;gap:7px;padding:0 13px;color:var(--mut);border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0}
+.tabsTop>div.on{background:#1b1b1b;border-color:var(--line);color:var(--fg)}
+.dot{width:6px;height:6px;border-radius:50%;background:#b45309;flex:none}
+/* the behavior editor */
+.tool{height:44px;flex:none;display:flex;align-items:center;padding:0 8px;gap:4px;border-bottom:1px solid var(--line)}
+.tool .vr{width:1px;height:20px;background:var(--line);margin:0 6px}
+.tool input{height:28px;width:150px;border:1px solid var(--line);border-radius:6px;background:none;padding:0 8px;font-size:13px}
+#status{flex:1;min-width:0;padding:0 8px;font-size:12px;color:var(--mut)}#status span,#status button{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:inline-flex;background:var(--sec);border-radius:6px;padding:2px}.seg button{font-size:13px;height:24px;padding:0 10px;border-radius:4px;color:var(--mut)}.seg button.on{background:#333;color:var(--fg)}
+.work{flex:1;min-height:0;display:grid;grid-template-columns:clamp(236px,19vw,320px) minmax(0,1fr) clamp(318px,25vw,400px)}
+.col{display:flex;flex-direction:column;min-width:0;min-height:0}.col+.col{border-left:1px solid var(--line)}
+.ptitle{height:30px;flex:none;background:var(--sec);display:flex;align-items:center;padding:0 7px 0 12px;font-size:15px}
+.sub{display:flex;align-items:center;justify-content:space-between;padding:5px 8px 3px 12px;font-size:12px;color:var(--mut);flex:none}
+.r{display:flex;width:100%;align-items:center;gap:8px;padding:3px 12px;font-size:13.5px;min-height:25px}.r:hover:not(:disabled){background:var(--sec2)}.r.sel{background:#1e40af33}
+.r .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.r .a{font-size:12px;color:var(--mut);max-width:55%;overflow:hidden;text-overflow:ellipsis}
+#mem{flex:1 1 56%}#nodes{flex:1 1 44%;border-top:1px solid var(--line)}
+.gh{font-size:12px;color:var(--mut);padding:7px 12px 2px}.sq{width:8px;height:8px;border-radius:2px;flex:none}
+.search{margin:4px 10px 2px;height:26px;border:1px solid var(--line);border-radius:5px;background:none;padding:0 8px;flex:none;font-size:13px}
+/* canvas */
+#cv{flex:1;min-height:0;position:relative;overflow:hidden;background-color:#0a0a0a;cursor:grab;touch-action:none;outline-offset:-2px}
+#cv.pan{cursor:grabbing}
+#in{position:absolute;left:0;top:0;transform-origin:0 0}#in svg.w{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.c{position:absolute;border:1px solid #333;border-radius:5px;background:#1a1a1a;box-shadow:0 2px 8px #0008;white-space:nowrap;font-size:13px;user-select:none;cursor:pointer;min-width:96px;display:block}
+.c .h{display:flex;align-items:center;justify-content:space-between;gap:16px;height:27px;padding:0 10px;border-radius:4px 4px 0 0;border-bottom:2px solid;font-size:13.5px}
+.c .h small{font-size:12.5px;color:#ffffff8c}.c .h i{font-style:normal;color:#c4c4cc;font-size:10px;margin-right:-2px}
+.c .b{padding:7px 14px 8px 25px;min-height:34px;position:relative}.c .b:before{content:"";position:absolute;left:9px;top:12px;border:5px solid transparent;border-left:8px solid #a1a1aa;border-right:0}
+.c.start .b:before{left:auto;right:9px}.c .b div{height:19px;line-height:19px}
+.c.order .h{background:#30507c;border-color:#60a5fa}.c.task .h{background:#2a6a42;border-color:#4ade80}.c.own .h{background:#5b4379;border-color:#c084fc}.c.start .h{background:#444;border-color:#8b8b8b}
+.c.bad .h{background:#7a2828;border-color:#ef4444}
+.c.sel{border-color:#fafafa;box-shadow:0 0 0 1px #fafafa}
+.c.lit.order{border-color:#60a5fa;box-shadow:0 0 14px 2px #60a5fa99}.c.lit.task{border-color:#4ade80;box-shadow:0 0 14px 2px #4ade8099}.c.lit.own{border-color:#c084fc;box-shadow:0 0 14px 2px #c084fc99}
+.c.hit{outline:2px solid #eab308;outline-offset:2px}.c.drag{z-index:9;opacity:.85;pointer-events:none}.c.over{outline:2px solid #3b82f6;outline-offset:2px}
+/* what is decided, under the tree */
+#dec{height:196px;flex:none;border-top:1px solid var(--line);display:flex;flex-direction:column;font-size:13px}
+#dec .bar{height:32px;flex:none;display:flex;align-items:center;gap:8px;padding:0 10px;font-size:12.5px;color:var(--mut)}
+#track{flex:1;height:24px;position:relative;cursor:pointer;touch-action:none}#track:before{content:"";position:absolute;left:0;right:0;top:11px;height:2px;background:#404040}
+#track u{position:absolute;top:8px;width:2px;height:8px;background:#8a8a8a}#track u.took,#track u.stop{background:var(--blue);top:5px;height:14px}#track u.no{background:var(--red)}
+#track b{position:absolute;top:4px;width:10px;height:16px;margin-left:-5px;border-radius:3px;background:var(--fg)}
+#dec .now{padding:0 12px 6px}#dec .plan{font-size:12px;margin-top:2px}#dec .plan b{color:#4ade80}
+#dec .not{font-size:12px;color:var(--mut);margin-top:2px}
+.dl{display:flex;width:100%;gap:8px;padding:2px 12px;font-size:12px;white-space:normal;align-items:flex-start}.dl:hover{background:var(--sec2)}.dl span:first-child{width:54px;flex:none;color:var(--mut)}
+/* properties */
+#props{padding:12px}
+#props .name,.f input,.box input{height:26px;width:100%;border:1px solid var(--line);border-radius:5px;background:none;padding:0 8px;font-size:13px}
+.help{font-size:12px;color:var(--mut);margin:7px 0 0}#props .err{font-size:12px;color:#f87171;margin:6px 0 0}
+.sec{padding-top:13px;display:flex;flex-direction:column;gap:7px}.sec h3{margin:0;font-size:12px;font-weight:600;color:var(--mut)}
+.f{display:flex;align-items:center;gap:8px;min-height:26px;font-size:13px}.f>.l{width:104px;flex:none;font-size:12px;color:var(--mut)}.f>.v{flex:1;min-width:0}
+#props select{background:var(--sec);border:1px solid transparent;border-radius:5px;height:26px;padding:0 5px;font-size:13px;width:100%;min-width:0;text-overflow:ellipsis}#props select:hover{background:var(--sec2)}
+.box{background:#26262666;border-radius:6px;padding:7px;display:flex;flex-direction:column;gap:5px}.box .row{gap:6px}
+.sw{width:32px;height:18px;border-radius:9px;background:#404040;position:relative;flex:none}.sw:after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:7px;background:#0a0a0a}.sw.on{background:var(--fg)}.sw.on:after{left:16px}
+.try .f{min-height:24px;gap:6px}.try .f input,#props .try select{height:23px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px}.two .f>.l{width:auto;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.two .f>.v{flex:0 0 62px;display:flex;justify-content:flex-end}
+.steps{display:flex;flex-wrap:wrap;gap:3px 4px;font-size:13px;align-items:center}.steps button{background:var(--sec2);border-radius:4px;padding:2px 7px}.steps button:hover{background:#404040}
+.pass{display:block;width:100%;font-size:12px;white-space:normal;padding:2px 6px 2px 0;border-radius:4px;color:var(--mut)}.pass:hover{background:var(--sec2)}.pass b{color:var(--fg);font-weight:400}
+/* footer and windows, as mockups/level-regions.html */
+.foot{height:30px;flex:none;border-top:1px solid var(--line);display:flex;align-items:center;padding:0 10px 0 14px;gap:3px}
+.foot .ghost{height:26px;padding:0 9px;color:var(--soft);position:relative}.foot .i1 svg.i{color:var(--mut)}
+.cnt{position:absolute;top:-3px;right:-2px;background:#7f1d1d;color:#fff;border-radius:8px;font-size:10px;font-weight:700;min-width:16px;height:15px;line-height:15px;text-align:center;padding:0 3px}
+.pop{position:absolute;z-index:30;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px;min-width:180px;box-shadow:0 8px 24px #000a}
+.pop button{display:flex;width:100%;padding:5px 10px;border-radius:4px;font-size:13.5px}.pop button:hover:not(:disabled){background:var(--sec2)}.pop hr{border:0;border-top:1px solid var(--line);margin:4px -4px}
+#pick{width:290px;max-height:340px;display:flex;flex-direction:column}#pick .search{margin:4px}
+#toasts{position:absolute;right:14px;top:166px;z-index:40;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:10px 14px;width:290px;font-size:13px;box-shadow:0 8px 24px #000a}
+#prob{position:absolute;z-index:20;background:var(--bg);border:1px solid #3a3a3a;border-radius:8px;box-shadow:0 18px 60px #000;display:flex;flex-direction:column;overflow:hidden}
+.wt{height:32px;flex:none;display:flex;align-items:center;padding:0 6px 0 12px;border-bottom:1px solid var(--line);cursor:move;font-size:13px;user-select:none;touch-action:none}
+.ph{height:38px;flex:none;display:flex;align-items:center;gap:4px;padding:0 8px;border-bottom:1px solid var(--line)}
+.ph .t{height:26px;padding:0 10px;border-radius:6px;color:var(--mut)}.ph .t.on{background:var(--sec);color:var(--fg)}.ph .t span{font-size:12px;font-weight:600;border-radius:9px;padding:0 6px;background:#ef444429;color:#f87171}
+.ph input{width:150px;height:26px;border:1px solid var(--line);border-radius:5px;background:none;padding:0 8px;font-size:13px}
+.pg{height:27px;padding:0 10px;font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px}
+.pi{border-left:2px solid transparent}.pi.open{background:#17171799;border-color:var(--red)}.pi.open.warn{border-color:var(--amber)}
+.pi>button{width:100%;height:27px;padding:0 12px 0 22px;gap:8px;font-size:13.5px}.pi>button:hover{background:#17171766}.pi>button>svg.i{width:14px;height:14px;color:var(--red)}.pi.warn>button>svg.i{color:var(--amber)}
+.pi .d{padding:0 16px 10px 46px;color:var(--mut);display:flex;flex-direction:column;gap:8px;font-size:13px}.pi .d .out{color:var(--fg)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol><symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></symbol><symbol id="i-square" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M21 3.6V20.4C21 20.7314 20.7314 21 20.4 21H3.6C3.26863 21 3 20.7314 3 20.4V3.6C3 3.26863 3.26863 3 3.6 3H20.4C20.7314 3 21 3.26863 21 3.6Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="i-play" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M6.90588 4.53682C6.50592 4.2998 6 4.58808 6 5.05299V18.947C6 19.4119 6.50592 19.7002 6.90588 19.4632L18.629 12.5162C19.0211 12.2838 19.0211 11.7162 18.629 11.4838L6.90588 4.53682Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-computer" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M2 21L17 21" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M21 21L22 21" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M2 16.4V3.6C2 3.26863 2.26863 3 2.6 3H21.4C21.7314 3 22 3.26863 22 3.6V16.4C22 16.7314 21.7314 17 21.4 17H2.6C2.26863 17 2 16.7314 2 16.4Z" stroke="currentColor" stroke-width="1.5"/></symbol><symbol id="i-pause" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M6 18.4V5.6C6 5.26863 6.26863 5 6.6 5H9.4C9.73137 5 10 5.26863 10 5.6V18.4C10 18.7314 9.73137 19 9.4 19H6.6C6.26863 19 6 18.7314 6 18.4Z" stroke="currentColor" stroke-width="1.5"/> <path d="M14 18.4V5.6C14 5.26863 14.2686 5 14.6 5H17.4C17.7314 5 18 5.26863 18 5.6V18.4C18 18.7314 17.7314 19 17.4 19H14.6C14.2686 19 14 18.7314 14 18.4Z" stroke="currentColor" stroke-width="1.5"/></symbol><symbol id="i-clock" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M12 6L12 12L18 12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-gamepad" viewBox="0 0 24 24" stroke-width="1.5" fill="none"><path d="M17.5 17.5C20 21 23.9486 18.4151 23 15C21.5753 9.87113 20.8001 7.01556 20.3969 5.50793C20.1597 4.62136 19.3562 4 18.4384 4L5.56155 4C4.64382 4 3.844 4.62481 3.62085 5.515C2.7815 8.86349 2.0326 11.8016 1.14415 15C0.195501 18.4151 4.14415 21 6.64415 17.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M18 8.5L18.0111 8.51" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M16.49 7L16.5011 7.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M16.49 10L16.5011 10.01" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M15 8.5L15.0111 8.51" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M7 7V10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M5.5 8.5H8.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M8 16C9.10457 16 10 15.1046 10 14C10 12.8954 9.10457 12 8 12C6.89543 12 6 12.8954 6 14C6 15.1046 6.89543 16 8 16Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M16 16C17.1046 16 18 15.1046 18 14C18 12.8954 17.1046 12 16 12C14.8954 12 14 12.8954 14 14C14 15.1046 14.8954 16 16 16Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-upload" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M6 20L18 20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M12 16V4M12 4L15.5 7.5M12 4L8.5 7.5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-map" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /><path d="M15 5.764v15" /><path d="M9 3.236v15" /></symbol><symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9z"/><path d="M17 21v-7H7v7"/><path d="M7 3v5h7"/></symbol><symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol><symbol id="i-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></symbol><symbol id="i-expand" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M9 9L4 4M4 4V8M4 4H8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M15 9L20 4M20 4V8M20 4H16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M9 15L4 20M4 20V16M4 20H8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M15 15L20 20M20 20V16M20 20H16" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/> <circle cx="12" cy="12" r="3"/></symbol><symbol id="i-ellipsis" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol><symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></symbol><symbol id="i-task-list" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M9 6L20 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M3.80002 5.79999L4.60002 6.59998L6.60001 4.59999" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M3.80002 11.8L4.60002 12.6L6.60001 10.6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M3.80002 17.8L4.60002 18.6L6.60001 16.6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M9 12L20 12" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M9 18L20 18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-database" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M5 12V18C5 18 5 21 12 21C19 21 19 18 19 18V12" stroke="currentColor" stroke-width="1.5"/> <path d="M5 6V12C5 12 5 15 12 15C19 15 19 12 19 12V6" stroke="currentColor" stroke-width="1.5"/> <path d="M12 3C19 3 19 6 19 6C19 6 19 9 12 9C5 9 5 6 5 6C5 6 5 3 12 3Z" stroke="currentColor" stroke-width="1.5"/></symbol><symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></symbol><symbol id="i-panel-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></symbol><symbol id="i-puzzle" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M4 14V18.4C4 18.7314 4.26863 19 4.6 19H10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M19 14V18.4C19 18.7314 18.7314 19 18.4 19H14" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M14 5H18.4C18.7314 5 19 5.26863 19 5.6V10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M4 10V5.6C4 5.26863 4.26863 5 4.6 5H10" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M14 19V20C14 21.1046 13.1046 22 12 22C10.8954 22 10 21.1046 10 20V19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M4 10H5C6.10457 10 7 10.8954 7 12C7 13.1046 6.10457 14 5 14H4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M19 10H20C21.1046 10 22 10.8954 22 12C22 13.1046 21.1046 14 20 14H19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M14 5V4C14 2.89543 13.1046 2 12 2C10.8954 2 10 2.89543 10 4V5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-activity" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M3 12H6L9 3L15 21L18 12H21" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-cpu" stroke-width="1.5" viewBox="0 0 24 24" fill="none"><path d="M8 15.4V8.6C8 8.26863 8.26863 8 8.6 8H15.4C15.7314 8 16 8.26863 16 8.6V15.4C16 15.7314 15.7314 16 15.4 16H8.6C8.26863 16 8 15.7314 8 15.4Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M20 4.6V19.4C20 19.7314 19.7314 20 19.4 20H4.6C4.26863 20 4 19.7314 4 19.4V4.6C4 4.26863 4.26863 4 4.6 4H19.4C19.7314 4 20 4.26863 20 4.6Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M17 4V2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M12 4V2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M7 4V2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M7 20V22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M12 20V22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M17 20V22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M20 17H22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M20 12H22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M20 7H22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M4 17H2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M4 12H2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M4 7H2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-git-branch" viewBox="0 0 24 24" stroke-width="1.5" fill="none"><path d="M18 8C19.1046 8 20 7.10457 20 6C20 4.89543 19.1046 4 18 4C16.8954 4 16 4.89543 16 6C16 7.10457 16.8954 8 18 8Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M6 20C7.10457 20 8 19.1046 8 18C8 16.8954 7.10457 16 6 16C4.89543 16 4 16.8954 4 18C4 19.1046 4.89543 20 6 20Z" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M6 16V3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M8 18H9C12.5 18 18 15.9 18 9.5V8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-square-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 11 2-2-2-2" /><path d="M11 13h4" /><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /></symbol><symbol id="i-trash" viewBox="0 0 24 24" stroke-width="1.5" fill="none"><path d="M20 9L18.005 20.3463C17.8369 21.3026 17.0062 22 16.0353 22H7.96474C6.99379 22 6.1631 21.3026 5.99496 20.3463L4 9" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/> <path d="M21 6L15.375 6M3 6L8.625 6M8.625 6V4C8.625 2.89543 9.52043 2 10.625 2H13.375C14.4796 2 15.375 2.89543 15.375 4V6M8.625 6L15.375 6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol></defs></svg>
+<div id="note">
+  <b>Proposal mockup</b><span style="color:#93c5fd;margin-left:4px">A Task Network card for the behavior editor. Not built; the data is invented.</span><span class="sp"></span>
+  <select id="case" aria-label="Try a case"></select>
+  <button data-go="edit">Edit</button><button data-go="try">Try it</button><button data-go="watch">Watch a run</button><button data-go="problems" title="A copy of the file with mistakes in it">Problems</button>
+  <label><input type="checkbox" id="mark"> Outline what is new</label>
+</div>
+<div id="app">
+  <div class="top">
+    <div class="logo"><svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke-width="2.2"><ellipse cx="20" cy="20" rx="17" ry="7" stroke="#a855f7" transform="rotate(-32 20 20)"/><ellipse cx="20" cy="20" rx="17" ry="7" stroke="#22c55e" transform="rotate(32 20 20)"/><circle cx="20" cy="20" r="3" fill="#fff"/></svg></div>
+    <div class="menus"><button>File</button><button>View</button><button>Go</button><button>Search</button><button>Project</button><button>Assets</button><button>Tools</button><button>Window</button><button>Help</button><span class="sp"></span><button class="ic" aria-label="Notifications" style="margin-right:30px"><svg class="i"><use href="#i-bell"/></svg></button><span class="row mut" style="gap:18px;padding-right:12px"><svg class="i"><use href="#i-minus"/></svg><svg class="i"><use href="#i-square"/></svg><svg class="i"><use href="#i-close"/></svg></span></div>
+    <div class="run"><button class="big" id="play"><svg class="i"><use href="#i-play"/></svg><span>Play in Editor</span></button><button class="ic" aria-label="Play options" style="margin:0 6px"><svg class="i"><use href="#i-chevron-down"/></svg></button><button class="big"><svg class="i"><use href="#i-computer"/></svg>This device</button><button class="ic" aria-label="Device" style="margin:0 6px"><svg class="i"><use href="#i-chevron-down"/></svg></button>
+      <button class="ic" aria-label="Pause" id="pause"><svg class="i"><use href="#i-pause"/></svg></button><button class="ic" id="stop" aria-label="Stop" style="background:var(--sec);width:30px;height:30px;margin-left:8px"><svg class="i"><use href="#i-square"/></svg></button>
+      <span class="row mut" style="gap:5px;font-size:13px;margin:0 16px 0 14px"><svg class="i"><use href="#i-clock"/></svg>Speed</span><button class="ghost" style="font-size:14px"><svg class="i"><use href="#i-chevron-down"/></svg>1.00x</button><button class="ghost" style="margin-left:20px;font-size:14px"><svg class="i"><use href="#i-gamepad"/></svg>Standalone</button><span class="sp"></span><button class="big" disabled><svg class="i"><use href="#i-upload"/></svg>Publish</button></div>
+  </div>
+  <div class="tabsTop"><div><svg class="i"><use href="#i-map"/></svg>Level Editor - courtyard</div><div class="on"><span class="dot" id="dirty"></span>guard.behavior</div></div>
+  <div class="tool">
+    <button class="ic" id="save" title="Save (Ctrl+S)" aria-label="Save"><svg class="i"><use href="#i-save"/></svg></button><button class="ic" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="i"><use href="#i-undo"/></svg></button><button class="ic" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="i"><use href="#i-redo"/></svg></button><span class="vr"></span>
+    <button class="but" id="add"><svg class="i"><use href="#i-plus"/></svg>Add node</button><input id="find" placeholder="Find" aria-label="Find a card"><button class="ic" id="frame" title="Show the whole tree" aria-label="Show the whole tree"><svg class="i"><use href="#i-expand"/></svg></button>
+    <div id="status"></div>
+    <button class="but" id="who"><svg class="i"><use href="#i-eye"/></svg><span></span><svg class="i"><use href="#i-chevron-down"/></svg></button><div class="seg" role="group" aria-label="Edit or watch"><button data-view="edit">Edit</button><button data-view="watch">Watch a run</button></div>
+  </div>
+  <div class="work">
+    <div class="col"><div class="col" id="mem"></div><div class="col" id="nodes" style="border-left:0"></div></div>
+    <div class="col"><div class="ptitle">Tree<span class="sp"></span><button class="ic" aria-label="Panel menu"><svg class="i"><use href="#i-ellipsis"/></svg></button></div><div id="cv" tabindex="0" aria-label="The tree"><div id="in"></div></div><div id="dec" hidden></div></div>
+    <div class="col"><div class="ptitle">Properties<span class="sp"></span><button class="ic" aria-label="Panel menu"><svg class="i"><use href="#i-ellipsis"/></svg></button></div><div class="scroll" id="props"></div></div>
+  </div>
+  <div class="foot"><button class="ghost"><svg class="i"><use href="#i-folder"/></svg>Files</button><button class="ghost"><svg class="i"><use href="#i-task-list"/></svg>Tasks</button><button class="ghost" id="probBtn" aria-label="Problems" style="margin:0 6px"></button>
+    <button class="ghost i1" aria-label="Types"><svg class="i"><use href="#i-database"/></svg></button><button class="ghost i1" aria-label="Multiplayer"><svg class="i"><use href="#i-user"/></svg></button><button class="ghost i1" aria-label="Agent Chat"><svg class="i"><use href="#i-panel-right"/></svg></button><button class="ghost i1" aria-label="Plugin Manager"><svg class="i"><use href="#i-puzzle"/></svg></button><button class="ghost i1" aria-label="Profiler"><svg class="i"><use href="#i-activity"/></svg></button><button class="ghost i1" aria-label="Memory"><svg class="i"><use href="#i-cpu"/></svg></button><button class="ghost i1" aria-label="Git Manager"><svg class="i"><use href="#i-git-branch"/></svg></button><button class="ghost i1" aria-label="Terminal"><svg class="i"><use href="#i-square-terminal"/></svg></button><span class="sp"></span><span class="row" style="gap:7px;font-size:12.5px"><svg class="i"><use href="#i-folder"/></svg>Courtyard</span></div>
+  <div id="prob" hidden></div><div id="toasts" role="status"></div>
+</div>
+
+<script id="planner">
+/* The planner of .agents/HTN_SPEC.md, with no page code in it, so a test can run it alone. */
+const HTN=(()=>{
+const V=(id,name,type,o={})=>({id,name,type,...o});
+/* `by` says who writes a value that this file cannot see. `shown` is what a watched NPC holds. */
+const memory=()=>[
+ V('target','Target','object',{sense:'Nearest enemy seen',shown:'Player'}),
+ V('noise','Noise','position',{sense:'Last sound heard',shown:'12.4, 0, 9.1'}),
+ V('weapon','Weapon','object',{sense:'Nearest object with',shown:'Rifle'}),
+ V('armoury_door','Armoury door','object',{per_npc:true,def:true,shown:'Door 3'}),
+ V('hall_door','Hall door','object',{per_npc:true,def:true,shown:'Door 1'}),
+ V('alarm','Alarm','object',{per_npc:true,def:true,shown:'Alarm 1'}),
+ V('route','Route','object',{per_npc:true,def:true,shown:'Yard route'}),
+ V('armoury_open','Armoury open','yes_no',{def:true,by:'the door’s graph'}),
+ V('hall_open','Hall open','yes_no',{def:true,by:'the door’s graph'}),
+ V('has_key','Has key','yes_no',{def:false,by:'the key’s script'}),
+ V('armed','Armed','yes_no',{def:false}),
+ V('alarm_raised','Alarm raised','yes_no',{def:false}),
+ V('ammo','Ammo','integer',{def:6}),
+ V('magazines','Magazines','integer',{def:2})];
+
+/* group: order, task, own. fields: [id, label, how it is set]. */
+const KINDS={
+ selector:{t:'Selector',g:'order',h:'Tries its branches from the top and runs the first that can.'},
+ sequence:{t:'Sequence',g:'order',h:'Runs its steps in order and stops when one fails.'},
+ together:{t:'Together',g:'order',h:'Runs its branches at the same time.'},
+ network:{t:'Task Network',g:'order',isNew:1,h:'Finds a whole way through its first Task that can be finished, then runs its steps.'},
+ compound:{t:'Task',g:'order',isNew:1,h:'Something to get done. Its Methods are the ways to do it, tried from the top.'},
+ method:{t:'Method',g:'order',isNew:1,h:'One way to do its Task. The first that can be finished is used.'},
+ use:{t:'Do',g:'order',isNew:1,h:'A step that stands for a Task, with a value for each of its parameters.'},
+ move_to:{t:'Move To',g:'task',h:'Walks to a place, or to an object and after it when it moves.',l:'to {to}, within {within} m, {speed}',f:[['to','To','place'],['within','Within, m','number'],['speed','Speed','speed']],d:{within:1.6,speed:'walk'}},
+ follow_route:{t:'Follow Route',g:'task',h:'Walks the points of a patrol route, waiting at each as the route says.',l:'along {route}, {speed}',f:[['route','Route','place'],['speed','Speed','speed']],d:{route:'route',speed:'walk'}},
+ take_cover:{t:'Take Cover',g:'task',h:'Goes to the nearest place that cannot be seen from somewhere. Fails when there is none.',l:'from {from}, within {range} m, {speed}',f:[['from','From','place'],['range','Within, m','number'],['speed','Speed','speed']],d:{from:'target',range:10,speed:'run'}},
+ look_at:{t:'Look At',g:'task',h:'Turns to face a place.',l:'at {at}',f:[['at','At','place']],d:{}},
+ wait:{t:'Wait',g:'task',h:'Does nothing for a while.',l:'{seconds} s, give or take {vary}',f:[['seconds','Seconds','number'],['vary','Give or take','number']],d:{seconds:2,vary:0.5}},
+ set_value:{t:'Set Value',g:'task',h:'Writes a memory value.',l:'{value} to {to}',f:[['value','Value','any'],['to','To','number']],d:{}},
+ clear_value:{t:'Clear Value',g:'task',h:'Forgets a memory value.',l:'{value}',f:[['value','Value','any']],d:{}},
+ send_event:{t:'Send Event',g:'task',h:'Raises Behavior Event on the NPC, for its Blueprint.',l:'{name}',f:[['name','Name','text']],d:{name:'event'}},
+ graph:{t:'Task',g:'own',h:'Runs until it reaches Finish Task.'}};
+const GRAPHS={
+ look_around:{n:'Look Around',p:[]},shout:{n:'Shout Warning',p:[['at','At']]},fire:{n:'Fire',p:[['at','At']]},reload:{n:'Reload',p:[]},
+ pick_up:{n:'Pick Up',p:[['what','What']]},pull:{n:'Pull Alarm',p:[['what','What']]},unlock:{n:'Unlock',p:[['what','What']]}};
+const isStep=n=>['task','own'].includes(KINDS[n.kind].g);
+
+const yes=v=>({value:v,is:'equal',than:{fixed:true}}),no=v=>({value:v,is:'equal',than:{fixed:false}}),set=v=>({value:v,is:'set'});
+const more=(v,n)=>({value:v,is:'more',than:{fixed:n}}),less=(v,n)=>({value:v,is:'less',than:{fixed:n}});
+const eff=(value,does,to,made='written')=>({value,does,...(to===undefined?{}:{to}),made});
+const N=(kind,o={})=>({kind,...o}),M=(name,conditions,children)=>N('method',{name,conditions,children});
+const go=(to,o={})=>N('move_to',{settings:{to,within:1.6,speed:'run',...o.s},...(o.c?{conditions:o.c}:{})});
+const own=(task,settings={},o={})=>N('graph',{task,settings,...o});
+const reach=(q,extra)=>({
+ [q+'t3']:N('compound',{name:'Reach',children:[q+'m8',q+'m9'],task_params:[{id:'thing',name:'Thing',type:'object'},{id:'door',name:'Door',type:'object'},{id:'open',name:'Way open',type:'yes_no'},...extra]}),
+ [q+'m8']:M('Walk there',[yes('open')],[q+'s14']),
+ [q+'s14']:go('thing',{c:[yes('open')]}),
+ [q+'m9']:M('Unlock first',[yes(extra.length?extra[0].id:'has_key')],[q+'s15',q+'s16',q+'s17']),
+ [q+'s15']:go('door'),
+ [q+'s16']:own('unlock',{what:'door'},{effects:[eff('open','set',true,'expected')]}),
+ [q+'s17']:go('thing',{c:[yes('open')]})});
+const mem=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,{memory:v}]));
+
+const guard=()=>JSON.parse(JSON.stringify({root:'n0',memory:memory(),nodes:{
+ n0:N('selector',{children:['n1','w0']}),
+ n1:N('network',{name:'Guard brain',takes_over:true,children:['t1','t2','t3']}),
+ w0:N('wait',{settings:{seconds:2,vary:0.5}}),
+ t1:N('compound',{name:'Be a guard',children:['m1','m2','m3']}),
+ m1:M('Fight',[set('target')],['u0']),
+ u0:N('use',{of:'t2',params:{}}),
+ m2:M('Investigate',[set('noise')],['s1','s2','s3']),
+ s1:go('noise',{s:{within:1,speed:'walk'},c:[set('noise')]}),
+ s2:own('look_around'),
+ s3:N('clear_value',{settings:{value:'noise'},effects:[eff('noise','clear')]}),
+ m3:M('Patrol',[],['s4','s5']),
+ s4:N('follow_route',{settings:{route:'route',speed:'walk'}}),
+ s5:N('wait',{settings:{seconds:3,vary:1}}),
+ t2:N('compound',{name:'Attack',children:['m4','m45','m5','m6','m7']}),
+ m4:M('Shoot',[yes('armed'),more('ammo',0)],['s6','s7','s8']),
+ s6:go('target',{s:{within:8},c:[set('target')]}),
+ s7:own('shout',{at:'target'},{conditions:[set('target')]}),
+ s8:own('fire',{at:'target'},{conditions:[set('target')],effects:[eff('ammo','add',-1),eff('target','clear',undefined,'hoped')]}),
+ m45:M('Reload',[yes('armed'),less('ammo',1),more('magazines',0)],['s18','u4']),
+ s18:own('reload',{},{effects:[eff('magazines','add',-1),eff('ammo','set',6)]}),
+ u4:N('use',{of:'t2',params:{}}),
+ m5:M('Fetch one',[no('armed'),set('weapon'),more('ammo',0)],['u1','s9','u2']),
+ u1:N('use',{of:'t3',params:mem({thing:'weapon',door:'armoury_door',open:'armoury_open'})}),
+ s9:own('pick_up',{what:'weapon'},{conditions:[set('weapon')],effects:[eff('armed','set',true),eff('weapon','clear',undefined,'expected')]}),
+ u2:N('use',{of:'t2',params:{}}),
+ m6:M('Raise alarm',[no('alarm_raised')],['u3','s11']),
+ u3:N('use',{of:'t3',params:mem({thing:'alarm',door:'hall_door',open:'hall_open'})}),
+ s11:own('pull',{what:'alarm'},{effects:[eff('alarm_raised','set',true)]}),
+ m7:M('Hold',[],['s12','s13']),
+ s12:N('take_cover',{settings:{from:'target',range:10,speed:'run'}}),
+ s13:N('wait',{settings:{seconds:3,vary:1}}),
+ ...reach('',[])}}));
+
+/* Another file, items.behavior. A shared Task has parameters only, so whether it may unlock is one of them. */
+const SHARED={'items.behavior#reach':'items.behavior/t3'};
+const LIB=reach('items.behavior/',[{id:'can_unlock',name:'Can unlock',type:'yes_no'}]);
+const find=(B,id)=>B.nodes[id]||LIB[id];
+const taskOf=(B,of)=>SHARED[of]||(B.nodes[of]?.kind=='compound'?of:null);
+
+/* The same guard with mistakes a newcomer makes. */
+const draft=()=>{const B=guard(),n=B.nodes;
+ B.memory.push(V('radio','Has radio','yes_no',{def:false}));
+ n.n1.children.push('t4','t5');n.m3.limits={cooldown:5};
+ n.u3.params.open={fixed:true};
+ n.t3.children.push('m10');n.m10=M('Try again',[],['u5']);n.u5=N('use',{of:'t3',params:mem({thing:'thing',door:'door',open:'open'})});
+ n.t4=N('compound',{name:'Call backup',children:['m11','m12']});
+ n.m11=M('By radio',[yes('radio')],['s20','u6']);n.s20=N('send_event',{settings:{name:'backup'}});n.u6=N('use',{of:'t5',params:{}});
+ n.m12=M('By flare',[],['u7']);n.u7=N('use',{of:'items.behavior#throw',params:{}});
+ n.t5=N('compound',{name:'Find cover',children:[]});return B};
+
+/* ---- values ---- */
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const value=(ref,env,s)=>has(env,ref)?(env[ref]?('fixed' in env[ref]?env[ref].fixed:s[env[ref].memory]):undefined):s[ref];
+const input=(i,env,s)=>!i?undefined:'fixed' in i?i.fixed:value(i.memory,env,s);
+function test(c,env,s){const v=value(c.value,env,s),t=input(c.than,env,s);
+ return{set:()=>v!=null,not_set:()=>v==null,equal:()=>v===t,not_equal:()=>v!==t,more:()=>v>t,less:()=>v<t}[c.is]()}
+const unmet=(cs,env,s)=>(cs||[]).find(c=>!test(c,env,s));
+function apply(n,env,s){const o={...s};
+ for(const e of n.effects||[]){const id=has(env,e.value)?env[e.value]?.memory:e.value;if(!id)continue;
+  o[id]=e.does=='set'?e.to:e.does=='add'?(o[id]||0)+e.to:e.does=='fill'?true:null}
+ return o}
+const bind=(B,n,env)=>Object.fromEntries((find(B,taskOf(B,n.of))?.task_params||[]).map(p=>{const g=n.params?.[p.id];return[p.id,!g?null:'fixed' in g?g:has(env,g.memory)?env[g.memory]:g]}));
+const start=(B,over={})=>({...Object.fromEntries(B.memory.map(v=>[v.id,v.def??null])),...over});
+const network=B=>Object.keys(B.nodes).find(k=>B.nodes[k].kind=='network');
+
+/* ---- words, as behavior/src/edit.rs and why.rs say them ---- */
+const param=(B,ref)=>[...Object.values(B.nodes),...Object.values(LIB)].flatMap(n=>n.task_params||[]).find(p=>p.id==ref);
+const nameOf=(B,ref,env={})=>{if(has(env,ref)&&env[ref])return'fixed' in env[ref]?word(env[ref].fixed):nameOf(B,env[ref].memory);
+ return ref==null?'…':(B.memory.find(v=>v.id==ref)||param(B,ref))?.name||'a value that is gone'};
+const word=v=>v===true?'yes':v===false?'no':v==null?'not set':String(v);
+const inputText=(B,i,env)=>!i?'…':'fixed' in i?word(i.fixed):nameOf(B,i.memory,env);
+const cond=(B,c,env={})=>{const v=nameOf(B,c.value,env),t=()=>inputText(B,c.than,env);
+ return{set:()=>v+' is set',not_set:()=>v+' is not set',equal:()=>`${v} is ${t()}`,not_equal:()=>`${v} is not ${t()}`,more:()=>`${v} > ${t()}`,less:()=>`${v} < ${t()}`}[c.is]()};
+const effect=(B,e,env={})=>{const v=nameOf(B,e.value,env);
+ return({set:()=>`${v} is ${word(e.to)}`,add:()=>`${v} ${e.to<0?'−':'+'}${Math.abs(e.to)}`,clear:()=>v+' is not set',fill:()=>v+' is set'})[e.does]()+({written:'',expected:' (expected)',hoped:' (hoped)'})[e.made]};
+const kindTitle=n=>n.kind=='graph'?GRAPHS[n.task]?.n||'a task that is gone':KINDS[n.kind].t;
+const title=(B,id)=>{const n=find(B,id);return n.name||(n.kind=='use'?'Do '+(find(B,taskOf(B,n.of))?.name||'a Task that is gone'):kindTitle(n))};
+/* A step of a plan: Move To says where. */
+const stepTitle=(B,q)=>{const n=find(B,q.id);return title(B,q.id)+(n.kind=='move_to'?' '+nameOf(B,n.settings.to,q.env):'')};
+function lines(B,id){const n=find(B,id),k=KINDS[n.kind],out=(n.conditions||[]).map(c=>'if '+cond(B,c));
+ if(n.kind=='graph'){const p=(GRAPHS[n.task]?.p||[]).map(([f,l])=>`${l}: ${nameOf(B,n.settings?.[f])}`);if(p.length)out.push(p.join(', '))}
+ else if(k.l)out.push(k.l.replace(/\{(\w+)\}/g,(_,f)=>{const v=n.settings?.[f];return v==null?'…':k.f.find(x=>x[0]==f)[2].match(/place|any/)?nameOf(B,v):v}));
+ if(n.kind=='compound'){if(id==find(B,network(B))?.children[0])out.push('planning starts here');if(n.task_params?.length)out.push('takes '+n.task_params.map(p=>p.name).join(', '))}
+ if(n.kind=='use'){const p=(find(B,taskOf(B,n.of))?.task_params||[]).map(p=>`${p.name}: ${inputText(B,n.params?.[p.id])}`);if(p.length)out.push(p.join(', '))}
+ if(n.effects?.length)out.push('then '+n.effects.map(e=>effect(B,e)).join(' and '));
+ if(n.limits?.cooldown)out.push(`rests ${n.limits.cooldown} s`);
+ return out}
+
+/* ---- decompose: depth first, from the top. The trace keeps every method tried and what stopped it. ---- */
+const LIMIT={steps:32,deep:16,entered:256,cards:64};
+function decompose(B,s0,limit=LIMIT){
+ const trace=[];let entered=0,over=false;
+ function run(list,s,steps,record,checks){
+  if(!list.length)return{steps,record,checks};
+  const [it,...rest]=list,n=find(B,it.id);
+  if(isStep(n)){
+   if(steps.length>=limit.steps)return{stop:{why:'long'}};
+   const c=unmet(n.conditions,it.env,s);if(c)return{stop:{why:'needs',at:it.id,c,env:it.env,v:value(c.value,it.env,s)}};
+   return run(rest,apply(n,it.env,s),[...steps,{id:it.id,env:it.env,ways:it.ways,uses:it.uses}],record,checks)}
+  const task=n.kind=='use'?taskOf(B,n.of):it.id;
+  if(!task)return{stop:{why:'gone',at:it.id}};
+  const env=n.kind=='use'?bind(B,n,it.env):it.env,uses=n.kind=='use'?[...it.uses,it.id]:it.uses,key=JSON.stringify([task,env,s]);
+  if(it.inside.includes(key))return{stop:{why:'loop',at:it.id}};
+  if(it.ways.length>=limit.deep)return{stop:{why:'deep'}};
+  for(const m of find(B,task).children){
+   if(++entered>limit.entered){over=true;return{stop:{why:'much'}}}
+   const e={task,m,env,deep:it.ways.length};trace.push(e);
+   const q=find(B,m),c=unmet(q.conditions,env,s);if(c){e.stop={why:'when',c,env,v:value(c.value,env,s)};continue}
+   const ways=[...it.ways,{m,env}],inside=[...it.inside,key];
+   const r=run([...(q.children||[]).map(id=>({id,env,ways,uses,inside})),...rest],s,steps,[...record,m],[...checks,{m,env,at:steps.length}]);
+   if(!r.stop)return r;
+   e.stop=r.stop;if(over)return r}
+  return{stop:{why:'none',at:it.id}}}
+ const first=find(B,network(B))?.children[0];
+ const r=first?run([{id:first,env:{},ways:[],uses:[],inside:[]}],s0,[],[],[]):{stop:{why:'empty'}};
+ return{...r,trace,entered}}
+const reason=(B,p)=>({
+ when:()=>'needs '+cond(B,p.c,p.env)+(typeof p.v=='number'?`, and it is ${p.v}`:''),
+ needs:()=>`its ${title(B,p.at)} needs ${cond(B,p.c,p.env)}`,
+ none:()=>`no way to ${title(B,p.at)[0].toLowerCase()+title(B,p.at).slice(1)} can be finished`,
+ loop:()=>`${title(B,p.at)} comes back to the same Task with nothing changed`,
+ gone:()=>`the Task of ${title(B,p.at)} is gone`,empty:()=>'it has no Task',
+ deep:()=>`Tasks go more than ${LIMIT.deep} deep`,long:()=>`it would take more than ${LIMIT.steps} steps`,
+ much:()=>`it gave up after trying ${LIMIT.entered} methods`})[p.why]();
+
+/* The method record: the lower number at the first difference comes first. */
+const parent=(B,id)=>Object.keys(B.nodes).find(k=>B.nodes[k].children?.includes(id))||Object.keys(LIB).find(k=>LIB[k].children?.includes(id));
+const place=(B,m)=>1+find(B,parent(B,m)).children.indexOf(m);
+const record=(B,p)=>p.record.map(m=>place(B,m));
+function higher(B,a,b){if(!a.record)return false;if(!b.record)return true;
+ const x=record(B,a),y=record(B,b);for(let i=0;i<Math.min(x.length,y.length);i++)if(x[i]!=y[i])return x[i]<y[i];return false}
+
+/* Running: what a change does to a plan. rule 0 keeps it. */
+function change(B,plan,i,before,v,to){
+ const after={...before,[v]:to};
+ for(const q of plan.steps.slice(0,i+1)){const n=find(B,q.id);
+  if((n.effects||[]).some(e=>e.made!='written'&&(has(q.env,e.value)?q.env[e.value]?.memory:e.value)==v&&apply({effects:[e]},q.env,before)[v]===to))return{rule:0,own:true}}
+ const q=plan.steps[i],now=find(B,q.id),ends=apply(now,q.env,before);
+ const lost=(now.conditions||[]).find(c=>!test(c,q.env,after)&&test(c,q.env,ends));
+ if(lost)return{rule:1,at:q.id,c:lost,env:q.env};
+ let s=apply(now,q.env,after);
+ for(let j=i+1;j<=plan.steps.length;j++){
+  for(const k of plan.checks)if(k.at==j){const c=unmet(find(B,k.m).conditions,k.env,s);if(c)return{rule:1,at:k.m,c,env:k.env}}
+  if(j<plan.steps.length){const p=plan.steps[j],n=find(B,p.id),c=unmet(n.conditions,p.env,s);if(c)return{rule:1,at:p.id,c,env:p.env};s=apply(n,p.env,s)}}
+ for(const w of q.ways){const c=(find(B,w.m).conditions||[]).find(c=>test(c,w.env,before)&&!test(c,w.env,after));if(c)return{rule:2,at:w.m,c,env:w.env}}
+ const next=decompose(B,after);
+ if(higher(B,next,decompose(B,before))&&higher(B,next,plan)){const a=record(B,next),b=record(B,plan);let k=0;while(a[k]==b[k])k++;return{rule:3,at:next.record[k],was:plan.record[k]}}
+ return{rule:0}}
+
+/* Plays a run: outside changes come at given times, steps take given times, the tree starts again. */
+function play(B,s0,events,takes,end){
+ let s={...s0},t=0,i=0,from=0,plan;const segs=[],log=[],states=[{t:0,s}],ev=events.map(e=>[...e]),brain=title(B,network(B));
+ const note=(kind,text,id)=>log.push({t,kind,text,id}),keep=()=>states.push({t,s});
+ const cur=()=>plan.steps?.[i],long=()=>cur()?takes(find(B,cur().id),cur().id):1;
+ const seg=()=>{if(t>from)segs.push({from,to:t,plan,i})};
+ const begin=()=>cur()&&note('step',`${stepTitle(B,cur())} began`,cur().id);
+ const think=(why='planned')=>{plan=decompose(B,s);i=0;
+  if(plan.stop)note('no',`${brain} has no plan: ${reason(B,plan.stop)}`,network(B));
+  else note('plan',`${brain} ${why}: ${plan.steps.map(q=>stepTitle(B,q)).join(' > ')||'nothing to do'}`,network(B))};
+ think();begin();
+ while(t<end){
+  const until=from+long();
+  if(ev.length&&ev[0][0]<until){
+   const [at,v,to]=ev.shift(),old=s;t=at;const what=`${nameOf(B,v)} changed`;
+   if(!cur()){s={...s,[v]:to};keep();note('set',what);continue}
+   const r=change(B,plan,i,old,v,to);s={...s,[v]:to};keep();
+   if(!r.rule){note('set',`${what}. ${r.own?'The plan counted on it':'Nothing better can be done'}, so the plan goes on`);continue}
+   note('set',what);const run=cur();seg();from=t;
+   if(r.rule==3)note('took',`${title(B,r.at)} took over from ${title(B,r.was)}`,r.at);
+   else note('stop',`${title(B,r.at)} stopped: it needs ${cond(B,r.c,r.env)}`,r.at);
+   think('planned again');if(cur()?.id!=run.id||JSON.stringify(cur().env)!=JSON.stringify(run.env))begin();continue}
+  t=Math.min(until,end);seg();from=t;if(t>=end)break;
+  if(!cur()){think();begin();continue}
+  const q=cur(),n=find(B,q.id);note('step',`${stepTitle(B,q)} was done`,q.id);
+  s=apply(n,q.env,s);keep();
+  if(++i==plan.steps.length)think();begin()}
+ return{segs,log,states,end}}
+
+/* Everything reachable, one copy for each Task and its arguments, as the spec counts it. */
+function copies(B){
+ const seen=new Set(),out={tasks:0,methods:0,steps:0,reads:new Set(),over:null},first=find(B,network(B))?.children[0];
+ const read=(cs,env)=>(cs||[]).forEach(c=>{for(const r of[c.value,c.than?.memory]){const m=has(env,r)?env[r]?.memory:r;if(m)out.reads.add(m)}});
+ const visit=(task,env,by)=>{const k=JSON.stringify([task,env]);if(!task||seen.has(k)||out.over)return;seen.add(k);out.tasks++;
+  for(const m of find(B,task).children){out.methods++;const q=find(B,m);read(q.conditions,env);
+   for(const id of q.children||[]){const n=find(B,id);out.steps++;if(Math.max(out.steps,out.methods,out.tasks)>LIMIT.cards){out.over=by||id;return}
+    if(n.kind=='use')visit(taskOf(B,n.of),bind(B,n,env),id);else read(n.conditions,env)}}};
+ visit(first,{});return out}
+
+/* Problems, found in the file itself. */
+function check(B){
+ const out=[],all=Object.entries(B.nodes),of=k=>all.filter(x=>x[1].kind==k),add=(lvl,id,text,why,fix)=>out.push({lvl,id,text,why,fix});
+ const net=network(B),first=B.nodes[net]?.children[0];
+ const steps=t=>(find(B,t)?.children||[]).flatMap(m=>(find(B,m).children||[]));
+ const writes=(t,p,seen=[])=>!seen.includes(t)&&steps(t).some(id=>{const n=find(B,id);return n.effects?.some(e=>e.value==p)||n.kind=='use'&&Object.entries(n.params||{}).some(([k,g])=>g?.memory==p&&writes(taskOf(B,n.of),k,[...seen,t]))});
+ const acts=(t,seen=[])=>!seen.includes(t)&&steps(t).some(id=>find(B,id).effects?.length||find(B,id).kind=='use'&&acts(taskOf(B,find(B,id).of),[...seen,t]));
+ const same=n=>(find(B,taskOf(B,n.of))?.task_params||[]).every(p=>n.params?.[p.id]?.memory==p.id);
+ const quiet=t=>(find(B,t)?.children||[]).flatMap(m=>{const r=[];for(const id of find(B,m).children||[]){const n=find(B,id);if(n.kind=='use'){r.push(id);if(acts(taskOf(B,n.of)))break}if(n.effects?.length)break}return r});
+ const back=(a,to,seen=[])=>a==to||!!a&&!seen.includes(a)&&quiet(a).some(u=>back(taskOf(B,find(B,u).of),to,[...seen,a]));
+ for(const [t,n] of of('compound')){
+  if(!n.children.length)add('err',t,`${n.name} has no Method`,'A Task without a way to do it can never be done.',['addm','Add a Method']);
+  for(const u of quiet(t))if(same(find(B,u))&&back(taskOf(B,find(B,u).of),t))add('err',u,`${title(B,u)} comes back to ${n.name} with nothing changed`,'This way can never be finished. A step before it has to change something.',['del','Remove this card']);
+  if(t!=first&&!of('use').some(u=>u[1].of==t))add('warn',t,`${n.name} is never used`,'No Do card names it, and planning does not start at it.',['del','Remove this Task'])}
+ for(const [id,n] of of('use')){const t=taskOf(B,n.of);
+  if(!t){add('err',id,`${n.of||'The Task of a Do card'} is gone`,'The file or the Task in it was removed or renamed. Choose another Task.');continue}
+  for(const p of find(B,t).task_params||[]){const g=n.params?.[p.id],v=g?.memory&&B.memory.find(v=>v.id==g.memory);
+   if(!g)add('err',id,`${title(B,id)} has no value for ${p.name}`,'Every parameter of a Task needs a memory value or a fixed value.');
+   else if(writes(t,p.id)&&('fixed' in g||v?.sense))add('err',id,`${title(B,id)} cannot write ${p.name}`,`A step of ${find(B,t).name} changes ${p.name}. Give it a memory value that no sense fills.`)}}
+ const told=new Set();
+ for(const [id,n] of all)for(const c of n.conditions||[]){const v=B.memory.find(v=>v.id==c.value);
+  if(v&&!told.has(v.id)&&!v.sense&&!v.per_npc&&!v.by&&!all.some(([,x])=>x.effects?.some(e=>e.value==v.id)||x.kind=='set_value'&&x.settings?.value==v.id||x.kind=='use'&&Object.entries(x.params||{}).some(([p,g])=>g?.memory==v.id&&writes(taskOf(B,x.of),p)))){told.add(v.id);
+   add('warn',id,`Nothing writes ${v.name}`,`${title(B,id)} compares it, and it stays ${word(v.def)}.`)}}
+ for(const [id,n] of all)if(['compound','method','use'].includes(n.kind)&&n.limits)add('warn',id,`${title(B,id)} has a limit`,`A ${KINDS[n.kind].t} takes no limits. Put it on the Task Network or on a step.`,['unlim','Remove the limit']);
+ const o=copies(B).over;if(o)add('err',o,`${title(B,o)} makes the network too large`,`At most ${LIMIT.cards} Tasks, Methods and steps, counted once for each set of values a Task is given.`);
+ return out.sort((a,b)=>(a.lvl=='warn')-(b.lvl=='warn'))}
+
+const K={target:true,weapon:true};
+const CASES=[
+ ['Armed, ammo',{...K,armed:true},'Move To target, Shout Warning, Fire'],
+ ['Armed, empty, a magazine',{...K,armed:true,ammo:0},'Reload, Move To target, Shout Warning, Fire'],
+ ['Unarmed, armoury open',K,'Move To weapon, Pick Up, Move To target, Shout Warning, Fire'],
+ ['Armoury locked, has key',{...K,armoury_open:false,has_key:true},'Move To armoury door, Unlock, Move To weapon, Pick Up, Move To target, Shout Warning, Fire'],
+ ['Armoury locked, no key, hall open',{...K,armoury_open:false},'Move To alarm, Pull Alarm'],
+ ['Armed, empty, no magazine',{...K,armed:true,ammo:0,magazines:0},'Move To alarm, Pull Alarm'],
+ ['The same, alarm already raised',{...K,armed:true,ammo:0,magazines:0,alarm_raised:true},'Take Cover, Wait']];
+const TAKES={s4:6,s5:2,s14:2,s11:1,s15:2,s16:1.2,s17:1.6,s9:1,s6:2,s7:1.2,s8:1.6,s18:1.6,s1:1.8,s2:2,s3:.4};
+const RUNS={
+ 'Guard 2':[{weapon:true,armoury_open:false},[[3,'target',true],[4.6,'has_key',true],[11,'noise',true]],7.2],
+ 'Guard 1':[{armed:true,ammo:1,magazines:1},[[2,'target',true],[9,'target',true]],10]};
+const run=(B,who)=>play(B,start(B,RUNS[who][0]),RUNS[who][1],(n,id)=>TAKES[id]||1.5,22);
+return{KINDS,GRAPHS,SHARED,LIB,LIMIT,CASES,RUNS,guard,draft,start,network,find,taskOf,isStep,word,cond,effect,nameOf,title,kindTitle,stepTitle,lines,decompose,reason,parent,place,record,change,play,run,copies,check}})();
+if(typeof module!='undefined')module.exports=HTN;
+</script>
+<script>
+'use strict';
+{
+const {KINDS,GRAPHS,SHARED,LIB,CASES,RUNS}=HTN,H=HTN;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ic=n=>`<svg class="i"><use href="#i-${n}"/></svg>`,esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const COL={order:'#60a5fa',task:'#4ade80',own:'#c084fc'};
+const TYPES={object:'Object',position:'Position',number:'Number',integer:'Whole number',yes_no:'Yes or no',text:'Text'};
+const file=B=>({B,undo:[],redo:[],dirty:false}),files={guard:file(H.guard()),draft:file(H.draft())};
+const S={file:'guard',view:'edit',sel:'u1',trial:{},who:'Guard 2',t:RUNS['Guard 2'][2],playing:false,find:'',nodeQ:'',x:0,y:0,z:.8,open:null,run:null,at:{},prob:false};
+const F=()=>files[S.file],B=()=>F().B,node=id=>B().nodes[id],isMem=()=>S.sel?.startsWith('mem:');
+
+/* ---- changing the file ---- */
+function edit(fn){const f=F();f.undo.push(JSON.stringify(f.B));f.redo=[];fn(f.B.nodes,f.B);f.dirty=true;after()}
+function step(from,to){const f=F();if(!f[from].length)return;f[to].push(JSON.stringify(f.B));f.B=JSON.parse(f[from].pop());f.dirty=true;after()}
+function after(){S.run=null;if(!isMem()&&!node(S.sel))S.sel=H.network(B())||B().root;render()}
+const fresh=(n,q)=>{let i=1;while(n[q+i])i++;return q+i};
+const parent=id=>Object.keys(B().nodes).find(k=>node(k).children?.includes(id));
+const group=k=>KINDS[k].g,plain=k=>!['compound','method','use'].includes(k);
+/* Which card may stand under which. */
+const takes=(p,k)=>p=='network'?k=='compound':p=='compound'?k=='method':p=='method'?k=='use'||group(k)!='order':['selector','sequence','together'].includes(p)&&plain(k);
+function home(kind){let id=isMem()?null:S.sel,below=null;while(id){if(takes(node(id).kind,kind))return{id,i:below?node(id).children.indexOf(below)+1:node(id).children.length};below=id;id=parent(id)}return null}
+function insert(kind,task){const at=home(kind);if(!at)return;edit(n=>{const id=fresh(n,'c'),k=KINDS[kind];
+  n[id]={kind,...(k.f?{settings:{...k.d}}:{}),...(task?{task,settings:{}}:{}),...(group(kind)=='order'&&kind!='use'?{children:[]}:{}),...(kind=='compound'?{name:'New Task',task_params:[]}:kind=='method'?{name:'New Method',conditions:[]}:kind=='network'?{name:'Task Network',takes_over:false}:kind=='use'?{of:B().nodes[H.network(B())].children[0],params:{}}:{})};
+  n[at.id].children.splice(at.i,0,id);S.sel=id});show(S.sel)}
+function remove(id){const p=parent(id);if(!p)return;edit(n=>{const drop=k=>{(n[k].children||[]).forEach(drop);delete n[k]};n[p].children=n[p].children.filter(c=>c!=id);drop(id);S.sel=p})}
+
+/* ---- the canvas: cards place themselves, as npcs_behavior::edit::place does ---- */
+const ACROSS=60,DOWN=14;
+function canvas(){
+ const b=B(),bad=new Set(H.check(b).filter(p=>p.lvl=='err').map(p=>p.id)),q=S.find.toLowerCase();
+ const card=(id,cls,h,small,out,ls)=>`<div class="c ${cls}" data-c="${id}"><div class="h"><span>${esc(h)}</span><span>${small?`<small>${esc(small)}</small> `:''}${out?'<i>▶</i>':''}</span></div><div class="b">${ls.map(l=>`<div>${esc(l.length>64?l.slice(0,63)+'…':l)}</div>`).join('')}</div></div>`;
+ $('#in').innerHTML='<svg class="w"></svg>'+card('start','start','Start','',0,[])+Object.entries(b.nodes).map(([id,n])=>{const ls=H.lines(b,id),t=H.title(b,id);
+  return card(id,`${group(n.kind)} ${bad.has(id)?'bad':''} ${KINDS[n.kind].isNew?'new':''} ${S.sel==id?'sel':''} ${q&&(t+' '+H.kindTitle(n)+' '+ls.join(' ')).toLowerCase().includes(q)?'hit':''}`,(bad.has(id)?'! ':'')+t,n.name?H.kindTitle(n):SHARED[n.of]?n.of.split('#')[0]:'',n.children,ls)}).join('');
+ const el={};$$('#in .c').forEach(e=>el[e.dataset.c]={e,w:e.offsetWidth,h:e.offsetHeight});
+ const at={},shift=(id,d)=>{at[id].y+=d;(node(id).children||[]).forEach(c=>shift(c,d))};
+ const branch=(id,x,top)=>{const {w,h}=el[id];at[id]={x,y:top,w,h};let under=0;for(const c of node(id).children||[]){under+=under?DOWN:0;under+=branch(c,x+w+ACROSS,top+under)}
+  if(under>=h){at[id].y=top+(under-h)/2;return under}(node(id).children||[]).forEach(c=>shift(c,(h-under)/2));return h};
+ const s=el.start;branch(b.root,s.w+ACROSS,0);const r=at[b.root];at.start={x:0,y:r.y+(r.h-s.h)/2,w:s.w,h:s.h};
+ for(const id in at){el[id].e.style.left=at[id].x+'px';el[id].e.style.top=at[id].y+'px'}
+ S.at=at;const wire=(a,c)=>{const p=at[a],q=at[c],x=p.x+p.w,y=p.y+(a=='start'?46:14),X=q.x+4,Y=q.y+45,m=Math.max(24,(X-x)/2);return`<path data-w="${c}" d="M${x-6} ${y}C${x+m} ${y} ${X-m} ${Y} ${X} ${Y}"/>`};
+ $('#in svg.w').innerHTML=`<g fill="none" stroke="#a1a1aa" stroke-width="1.5">${wire('start',b.root)}${Object.keys(b.nodes).flatMap(id=>(node(id).children||[]).map(c=>wire(id,c))).join('')}</g>`;
+ light();view()}
+function light(){const on=new Set();if(S.view=='watch'){const g=now();on.add(B().root);if(g.plan.steps?.length){const q=g.plan.steps[g.i];on.add(H.network(B()));
+   on.add(node(H.network(B())).children[0]);q.ways.forEach(w=>{on.add(w.m);const t=parent(w.m);t&&on.add(t)});q.uses.forEach(u=>on.add(u));on.add(q.id)}else if(node('w0'))on.add('w0')}
+ $$('#in .c').forEach(e=>e.classList.toggle('lit',on.has(e.dataset.c)));$$('#in [data-w]').forEach(e=>{const l=on.has(e.dataset.w);e.setAttribute('stroke',l?'#fafafa':'#a1a1aa');e.setAttribute('stroke-width',l?2:1.5)})}
+function view(){$('#in').style.transform=`translate(${S.x}px,${S.y}px) scale(${S.z})`;const g=85*S.z,f=g/5,c=$('#cv').style;
+ c.backgroundImage='linear-gradient(#222 1px,transparent 1px),linear-gradient(90deg,#222 1px,transparent 1px)'+(f>9?',linear-gradient(#141414 1px,transparent 1px),linear-gradient(90deg,#141414 1px,transparent 1px)':'');
+ c.backgroundSize=`${g}px ${g}px,${g}px ${g}px,${f}px ${f}px,${f}px ${f}px`;c.backgroundPosition=`${S.x}px ${S.y}px`}
+function frame(ids,most=.9,least=.15){const a=ids.map(i=>S.at[i]).filter(Boolean),c=$('#cv');if(!a.length)return;const l=Math.min(...a.map(q=>q.x)),t=Math.min(...a.map(q=>q.y)),r=Math.max(...a.map(q=>q.x+q.w)),b=Math.max(...a.map(q=>q.y+q.h));
+ S.z=Math.max(least,Math.min(most,(c.clientWidth-32)/(r-l),(c.clientHeight-32)/(b-t)));
+ const w=(r-l)*S.z,h=(b-t)*S.z;S.x=w>c.clientWidth-32?c.clientWidth-16-r*S.z:(c.clientWidth-w)/2-l*S.z;S.y=(c.clientHeight-h)/2-t*S.z;view()}
+/* Bring a card into view, moving no more than needed. */
+function show(id){const q=S.at[id],c=$('#cv');if(!q)return;const x=q.x*S.z+S.x,y=q.y*S.z+S.y,w=q.w*S.z,h=q.h*S.z;
+ if(x<10||x+w>c.clientWidth-10)S.x+=Math.max(20,(c.clientWidth-w)/2)-x;if(y<10||y+h>c.clientHeight-10)S.y+=(c.clientHeight-h)/2-y;view()}
+function select(id,see){S.sel=id;$$('#in .c').forEach(e=>e.classList.toggle('sel',e.dataset.c==id));memory();nodes();props();if(see)show(id)}
+
+let drag=null;const cv=$('#cv');
+cv.onpointerdown=e=>{if(e.button||e.target.closest('.pop'))return;const c=e.target.closest('.c');drag={c:c&&c.dataset.c!='start'?c.dataset.c:null,x:e.clientX,y:e.clientY,X:S.x,Y:S.y};if(!drag.c)cv.classList.add('pan')};
+addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.on&&Math.hypot(dx,dy)<5)return;drag.on=true;
+ if(!drag.c){S.x=drag.X+dx;S.y=drag.Y+dy;return view()}
+ const el=$(`#in [data-c="${drag.c}"]`);el.classList.add('drag');el.style.translate=`${dx/S.z}px ${dy/S.z}px`;drag.dy=dy/S.z;
+ $$('.c.over').forEach(o=>o.classList.remove('over'));const o=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.c'),id=o?.dataset.c;drag.onto=null;
+ const under=(a,k)=>a==k||(node(a).children||[]).some(c=>under(c,k));
+ if(id&&id!='start'&&id!=parent(drag.c)&&!under(drag.c,id)&&takes(node(id).kind,node(drag.c).kind)){drag.onto=id;o.classList.add('over')}});
+addEventListener('pointerup',()=>{const d=drag;drag=null;cv.classList.remove('pan');if(!d)return;if(!d.on){if(d.c)select(d.c);return}if(!d.c)return;
+ const p=parent(d.c);S.sel=d.c;if(!p)return render();
+ if(d.onto)return edit(n=>{n[p].children=n[p].children.filter(c=>c!=d.c);n[d.onto].children.push(d.c)});
+ const mid=c=>S.at[c].y+S.at[c].h/2+(c==d.c?d.dy:0),next=[...node(p).children].sort((a,b)=>mid(a)-mid(b));
+ if(next.join()==node(p).children.join())render();else edit(n=>n[p].children=next)});
+cv.addEventListener('wheel',e=>{if(e.target.closest('.pop'))return;e.preventDefault();const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,z=Math.max(.15,Math.min(1.5,S.z*Math.exp(-e.deltaY/600)));S.x=x-(x-S.x)*z/S.z;S.y=y-(y-S.y)*z/S.z;S.z=z;view()},{passive:false});
+cv.ondblclick=e=>{const n=node(e.target.closest('.c')?.dataset.c);if(n?.kind=='graph')toast(`Opens the graph of ${H.kindTitle(n)} in this tab, as today`)};
+cv.onkeydown=e=>{if(e.target!=cv)return;if(e.key=='Tab'&&!e.shiftKey){e.preventDefault();picker()}
+ if(e.key=='Delete'&&!isMem()&&S.sel!=B().root)remove(S.sel);
+ const p=!isMem()&&parent(S.sel),k=p?node(p).children:[],i=k.indexOf(S.sel);const to={ArrowUp:k[i-1],ArrowDown:k[i+1],ArrowLeft:p,ArrowRight:node(S.sel)?.children?.[0]}[e.key];if(to){e.preventDefault();select(to,true)}};
+
+/* ---- the left column ---- */
+const holds=(v,s)=>v.shown?(s[v.id]?v.shown:'not set'):H.word(s[v.id]);
+function memory(){const s=S.view=='watch'&&stateNow(),old=$('#mem .scroll')?.scrollTop||0;
+ $('#mem').innerHTML=`<div class="ptitle">Memory<span class="sp"></span><button class="ic" aria-label="Panel menu">${ic('ellipsis')}</button></div><div class="sub">What this NPC knows<button class="ic" id="addMem" title="Add a memory value" aria-label="Add a memory value" style="height:20px">${ic('plus')}</button></div><div class="scroll">${B().memory.map(v=>`<button class="r ${S.sel=='mem:'+v.id?'sel':''}" data-mem="${v.id}"><span class="n">${esc(v.name)}</span><span class="a">${esc(s?holds(v,s):v.sense||(v.per_npc?'per NPC':TYPES[v.type]))}</span></button>`).join('')}</div>`;
+ $('#mem .scroll').scrollTop=old}
+const catalog=()=>[['Order',Object.keys(KINDS).filter(k=>group(k)=='order').map(k=>[k])],['Tasks',Object.keys(KINDS).filter(k=>group(k)=='task').map(k=>[k])],['Tasks of this behavior',Object.keys(GRAPHS).map(g=>['graph',g])]];
+function list(q,all){return catalog().map(([t,ks])=>{const r=ks.map(([k,g])=>({k,g,n:g?GRAPHS[g].n:KINDS[k].t,fit:!!home(k)})).filter(x=>(all||x.fit)&&x.n.toLowerCase().includes(q.toLowerCase()));
+  return r.length?`<div class="gh">${t}</div>`+r.map(x=>`<button class="r ${KINDS[x.k].isNew?'new':''}" data-add="${x.k}${x.g?':'+x.g:''}" ${x.fit?'':'disabled'} title="${esc(x.fit?KINDS[x.k].h:'Does not fit where the selection is')}"><i class="sq" style="background:${COL[group(x.k)]}"></i><span class="n">${x.n}</span></button>`).join(''):''}).join('')||'<div class="gh">Nothing matches</div>'}
+function nodes(){const old=$('#nodes .scroll')?.scrollTop||0;if(!$('#nodeQ'))$('#nodes').innerHTML=`<div class="ptitle">Nodes<span class="sp"></span><button class="ic" aria-label="Panel menu">${ic('ellipsis')}</button></div><input class="search" id="nodeQ" placeholder="Search" aria-label="Search nodes"><div class="scroll"></div>`;
+ $('#nodes .scroll').innerHTML=list(S.nodeQ,true);$('#nodes .scroll').scrollTop=old}
+function picker(){close();const p=document.createElement('div');p.className='pop';p.id='pick';p.style.cssText='left:16px;top:16px';p.innerHTML=`<input class="search" placeholder="Add node" aria-label="Search nodes to add"><div class="scroll">${list('')}</div>`;cv.append(p);const i=p.querySelector('input');i.oninput=()=>p.querySelector('.scroll').innerHTML=list(i.value);i.onkeydown=e=>{if(e.key=='Enter')p.querySelector('[data-add]')?.click()};i.focus()}
+function close(){$$('.pop').forEach(p=>p.remove())}
+
+/* ---- Properties ---- */
+let on=[];const h=f=>on.push(f)-1;
+const sel=(opts,v,f,label)=>`<select data-h="${h(x=>f(JSON.parse(x)))}" aria-label="${esc(label)}">${opts.some(o=>JSON.stringify(o[0])==JSON.stringify(v))?'':'<option disabled selected>Choose</option>'}${opts.map(o=>`<option value="${esc(JSON.stringify(o[0]))}" ${JSON.stringify(o[0])==JSON.stringify(v)?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+const txt=(v,f,label,cls='')=>`<input class="${cls}" data-h="${h(f)}" value="${esc(v)}" aria-label="${esc(label)}">`;
+const num=(v,f,label)=>txt(v,x=>{const n=parseFloat(String(x).replace('−','-'));isFinite(n)?f(n):props()},label);
+const sw=(v,f,label)=>`<button class="sw ${v?'on':''}" role="switch" aria-checked="${!!v}" aria-label="${esc(label)}" data-k="${h(()=>f(!v))}"></button>`;
+const but=(t,f,cls='out')=>`<button class="${cls}" data-k="${h(f)}">${t}</button>`;
+const bin=(f,label)=>`<button class="ic" data-k="${h(f)}" title="Remove" aria-label="${esc(label)}">${ic('trash')}</button>`;
+const f=(l,v)=>`<div class="f"><span class="l">${esc(l)}</span><span class="v">${v}</span></div>`;
+const sec=(t,body,cls='')=>`<div class="sec ${cls}"><h3>${t}</h3>${body}</div>`;
+const addB=(t,fn)=>`<div>${but(ic('plus')+t,fn)}</div>`;
+/* Memory values, and the parameters of the Task the card is in. */
+function names(id,types){let p=id;while(p&&node(p).kind!='compound')p=parent(p);
+ const ok=v=>!types||types.includes(v.type);return[...(p&&id!=p?(node(p).task_params||[]).filter(ok).map(v=>[v.id,v.name+' (parameter)',v.type]):[]),...B().memory.filter(ok).map(v=>[v.id,v.name,v.type])]}
+const ISS=[['set','is set'],['not_set','is not set'],['equal','is'],['not_equal','is not'],['more','is more than'],['less','is less than']];
+const isFor=t=>t=='integer'||t=='number'?ISS.slice(2):t=='yes_no'?ISS.slice(2,4):ISS.slice(0,2);
+const YN=[[true,'yes'],[false,'no']];
+function conds(id,heading,cls){const n=node(id),all=names(id);
+ return sec(heading,(n.conditions||[]).map((c,i)=>{const t=all.find(v=>v[0]==c.value)?.[2],put=g=>edit(n=>g(n[id].conditions[i],n[id]));
+  return`<div class="box"><div class="row">${sel(all,c.value,v=>put(c=>{const t=all.find(x=>x[0]==v)[2];c.value=v;c.is=isFor(t)[0][0];c.than=t=='yes_no'?{fixed:true}:/int|num/.test(t)?{fixed:0}:undefined}),'Value')}${bin(()=>put((c,n)=>n.conditions.splice(i,1)),'Remove condition')}</div><div class="row">${sel(isFor(t),c.is,v=>put(c=>c.is=v),'Comparison')}${c.than?(t=='yes_no'?sel(YN,c.than.fixed,v=>put(c=>c.than={fixed:v}),'Yes or no'):num(c.than.fixed??'',v=>put(c=>c.than={fixed:v}),'Compared with')):''}</div></div>`}).join('')+addB('Add condition',()=>edit(n=>{const v=all[0];(n[id].conditions??=[]).push({value:v[0],is:isFor(v[2])[0][0],...(v[2]=='yes_no'?{than:{fixed:true}}:{})})})),cls)}
+function effects(id){const n=node(id),all=names(id),MADE=[['written','The planner writes it'],['expected','Expected to come true'],['hoped','Hoped for']];
+ return sec('Effects',(n.effects||[]).map((e,i)=>{const t=all.find(v=>v[0]==e.value)?.[2],whole=t=='integer',put=g=>edit(n=>g(n[id].effects[i],n[id]));
+  const does=t=='yes_no'?[['set','is set to']]:whole?[['set','is set to'],['add','changes by']]:[['clear','is cleared'],['fill','gets something']];
+  return`<div class="box"><div class="row">${sel(all,e.value,v=>put(e=>{const t=all.find(x=>x[0]==v)[2];e.value=v;e.does=/int|yes/.test(t)?'set':'clear';e.to=t=='yes_no'?true:t=='integer'?0:undefined;}),'Value')}${bin(()=>put((e,n)=>n.effects.splice(i,1)),'Remove effect')}</div><div class="row">${sel(does,e.does,v=>put(e=>{e.does=v;if(v=='add')e.made='written'}),'What happens')}${t=='yes_no'?sel(YN,e.to,v=>put(e=>e.to=v),'Yes or no'):whole?num(e.to??0,v=>put(e=>e.to=Math.round(v)),'By how much'):''}</div>${e.does=='add'?'<span class="help" style="margin:0">The planner writes it</span>':sel(MADE,e.made,v=>put(e=>e.made=v),'How it comes true')}${e.made=='expected'?f('Within, s',num(e.within??2,v=>put(e=>e.within=v),'Within seconds')):''}</div>`}).join('')+addB('Add effect',()=>edit(n=>{const v=all.find(x=>x[2]=='yes_no')||all[0];(n[id].effects??=[]).push({value:v[0],does:'set',to:true,made:'written'})})),'new')}
+function settings(id){const n=node(id),k=KINDS[n.kind],put=(q,v)=>edit(n=>n[id].settings={...n[id].settings,[q]:v});
+ const fields=n.kind=='graph'?(GRAPHS[n.task]?.p||[]).map(([a,b])=>[a,b,'place']):k.f||[];
+ const body=fields.map(([q,l,t])=>f(l,t=='place'?sel(names(id,['object','position']),n.settings?.[q],v=>put(q,v),l):t=='any'?sel(names(id),n.settings?.[q],v=>put(q,v),l):t=='speed'?sel([['walk','walk'],['run','run']],n.settings?.[q],v=>put(q,v),l):t=='text'?txt(n.settings?.[q],v=>put(q,v),l):num(n.settings?.[q]??'',v=>put(q,v),l))).join('');
+ return body?sec('Settings',body):''}
+function limits(id){const n=node(id);return sec('Limits',f('Rest after, s',txt(n.limits?.cooldown??'',v=>edit(n=>{const x=parseFloat(v);if(x>0)n[id].limits={cooldown:x};else delete n[id].limits}),'Rest after, seconds')))}
+
+function props(){on=[];const box=$('#props'),keep=box.dataset.of==S.sel?box.scrollTop:0;box.dataset.of=S.sel;box.innerHTML=isMem()?memProps(S.sel.slice(4)):cardProps(S.sel);box.scrollTop=keep}
+function memProps(id){const i=B().memory.findIndex(v=>v.id==id),v=B().memory[i];if(!v)return'<p class="help">Select a node or a memory value.</p>';const put=g=>edit((n,b)=>g(b.memory[i]));
+ return txt(v.name,x=>put(v=>v.name=x.trim()||v.name),'Name','name')+sec('Settings',f('Holds',sel(Object.entries(TYPES),v.type,x=>put(v=>{v.type=x;v.def=x=='yes_no'?false:x=='integer'||x=='number'?0:null}),'Holds'))
+  +(v.type=='yes_no'?f('Begins as',sel(YN,v.def,x=>put(v=>v.def=x),'Begins as')):/int|num/.test(v.type)?f('Begins as',num(v.def??0,x=>put(v=>v.def=x),'Begins as')):'')
+  +(v.type=='object'||v.type=='position'?f('Filled by',sel([[null,'None'],['Nearest enemy seen','Nearest enemy seen'],['Last sound heard','Last sound heard'],['Last attacker','Last attacker'],['Nearest object with','Nearest object with']],v.sense??null,x=>put(v=>x?v.sense=x:delete v.sense),'Filled by')):'')
+  +f('Set on each NPC',sw(v.per_npc,x=>put(v=>v.per_npc=x),'Set on each NPC')))}
+function cardProps(id){const b=B(),n=node(id),k=KINDS[n.kind];
+ let out=txt(n.name||'',v=>edit(n=>{if(v.trim())n[id].name=v.trim();else delete n[id].name}),'Name','name').replace('<input','<input placeholder="'+esc(H.title(b,id))+'"')+`<p class="help">${esc(k.h)}</p>`+H.check(b).filter(p=>p.id==id).map(p=>`<p class="err">${esc(p.text)}. ${esc(p.why)}</p>`).join('');
+ if(n.kind=='network')return out+sec('Settings',f('Takes over',sw(n.takes_over,v=>edit(n=>n[id].takes_over=v),'Takes over from lower branches')))+tryIt(id);
+ if(n.kind=='compound'){const T=Object.entries(TYPES).filter(t=>t[0]!='number'&&t[0]!='text'),put=g=>edit(n=>g(n[id].task_params??=[]));
+  return out+sec('Parameters',(n.task_params||[]).map((p,i)=>`<div class="row" style="gap:6px"><span style="flex:1" class="f">${txt(p.name,v=>put(q=>q[i].name=v),'Parameter name')}</span><span style="width:116px">${sel(T,p.type,v=>put(q=>q[i].type=v),'Type')}</span>${bin(()=>put(q=>q.splice(i,1)),'Remove parameter')}</div>`).join('')+'<p class="help" style="margin:0">Each Do card gives these a value. Conditions, settings and effects under this Task can use them.</p>'+addB('Add parameter',()=>put(q=>{let i=1;while(q.some(p=>p.id==id+'_p'+i))i++;q.push({id:id+'_p'+i,name:'New parameter',type:'object'})})),'new')}
+ if(n.kind=='method')return out+conds(id,'Runs only if')+(n.limits?limits(id):'');
+ if(n.kind=='use'){const t=H.taskOf(b,n.of),own=Object.keys(b.nodes).filter(x=>node(x).kind=='compound').map(x=>[x,node(x).name]),far=Object.keys(SHARED).map(x=>[x,`${LIB[SHARED[x]].name} (${x.split('#')[0]})`]);
+  const pars=H.find(b,t)?.task_params||[],put=(p,v)=>edit(n=>n[id].params={...n[id].params,[p]:v});
+  return out+sec('Settings',f('Task',sel([...own,...far],n.of,v=>edit(n=>{n[id].of=v;if(v!='items.behavior#reach'&&n[id].params)delete n[id].params.can_unlock}),'Task'))+(t?`<div>${but(SHARED[n.of]?'Open items.behavior':'Show the Task',()=>SHARED[n.of]?toast('Opens items.behavior in its own tab'):select(t,true))}</div>`:''),'new')
+   +(pars.length?sec('Parameters',pars.map(p=>f(p.name,sel([...names(id,[p.type]).map(v=>[{memory:v[0]},v[1]]),...(p.type=='yes_no'?YN.map(y=>[{fixed:y[0]},'Fixed value: '+y[1]]):[])],n.params?.[p.id],v=>put(p.id,v),p.name))).join(''),'new'):'')}
+ const planned=node(parent(id))?.kind=='method';
+ out+=settings(id)+conds(id,planned?'Needs':'Runs only if',planned?'new':'');
+ return out+(planned?effects(id):'')+(group(n.kind)!='order'?limits(id):'')}
+
+/* Try it: the plan for values set by hand. */
+const trial=()=>H.start(B(),S.trial);
+function passed(p){return p.trace.filter(e=>e.stop)}
+function tryIt(id){const b=B(),s=trial(),r=H.decompose(b,s),reads=H.copies(b).reads,put=(v,x)=>{S.trial={...S.trial,[v]:x};S.kase=-1;props();bar()};
+ const rows=b.memory.filter(v=>reads.has(v.id)).map(v=>f(v.name,v.type=='yes_no'?sel(YN,s[v.id],x=>put(v.id,x),v.name):/int|num/.test(v.type)?num(s[v.id]??0,x=>put(v.id,x),v.name):sw(s[v.id]!=null,x=>put(v.id,x?true:null),v.name+' is set'))).join('');
+ const steps=r.stop?`<p class="err" style="margin:0">No plan: ${esc(H.reason(b,r.stop))}. The card fails, and the Selector above it goes on.</p>`
+  :r.steps.length?`<div class="steps">${r.steps.map(q=>but(esc(H.stepTitle(b,q)),()=>show(q.id),'')).join('<span class="mut">→</span>')}</div>`:'<p class="help" style="margin:0">Nothing to do. The card succeeds at once.</p>';
+ const no=passed(r);
+ return sec('Try it',`<div class="two">${rows}</div>`,'try new')+sec('The plan',steps,'new')
+  +(no.length?sec('Passed over',no.map(e=>`<button class="pass" style="padding-left:${Math.min(5,e.deep)*9}px" data-k="${h(()=>show(e.m))}"><b>${esc(H.title(b,e.m))}</b> ${esc(H.reason(b,e.stop))}</button>`).join('')+(r.stop?'':`<p class="help" style="margin:0">Chosen: ${esc(r.record.map(m=>H.title(b,m)).join(', '))}</p>`),'new'):'')}
+
+/* ---- Watch a run ---- */
+const run=()=>S.run??=H.run(B(),S.who),now=()=>run().segs.find(q=>S.t<q.to)||run().segs.at(-1);
+const stateNow=()=>run().states.findLast(q=>q.t<=S.t+1e-6).s;
+function decisions(){const d=$('#dec');d.hidden=S.view!='watch';if(d.hidden)return;const b=B(),r=run(),g=now(),p=g.plan,q=p.steps?.[g.i],brain=H.title(b,H.network(b));
+ if(!$('#track'))d.innerHTML='<div class="bar"><span>Decisions</span><button class="ic" id="roll"></button><div id="track" tabindex="0" role="slider" aria-label="Time" aria-valuemin="0"></div><span id="clock" style="width:84px;text-align:right"></span></div><div class="scroll" id="said"></div>';
+ $('#roll').innerHTML=ic(S.playing?'pause':'play');$('#roll').setAttribute('aria-label',S.playing?'Pause':'Play the recording');
+ $('#track').innerHTML=r.log.filter(l=>l.kind!='step').map(l=>`<u class="${l.kind}" style="left:${l.t/r.end*100}%" title="${esc(l.text)}"></u>`).join('')+`<b style="left:${S.t/r.end*100}%"></b>`;
+ $('#track').setAttribute('aria-valuemax',r.end);$('#track').setAttribute('aria-valuenow',S.t.toFixed(1));$('#clock').textContent=S.t.toFixed(1)+' of '+r.end+' s';
+ const no=passed(p).filter(e=>e.stop.why!='none');
+ $('#said').innerHTML=`<div class="now"><div>${esc(q?H.stepTitle(b,q):'Wait')}</div><div class="plan">${esc(brain)}: ${p.steps?.length?p.steps.map((x,i)=>i==g.i?`<b>[${esc(H.stepTitle(b,x))}]</b>`:esc(H.stepTitle(b,x))).join(' &gt; '):'no plan'}</div>${no.length?`<div class="not new">${no.map(e=>`${esc(H.title(b,e.m))} ${esc(H.reason(b,e.stop))}`).join('. ')}</div>`:''}</div>`
+  +r.log.map((l,i)=>[l,i]).filter(x=>x[0].t<=S.t+1e-6).reverse().map(([l,i])=>`<button class="dl" data-log="${i}"><span>${(l.t-S.t).toFixed(1).replace('-','−')} s</span><span>${esc(l.text)}</span></button>`).join('')}
+let timer;function roll(v){S.playing=v;clearInterval(timer);if(v){if(S.t>=run().end-.05)S.t=0;let was;timer=setInterval(()=>{S.t=Math.min(run().end,S.t+.1);if(S.t>=run().end)roll(false);seek();const c=now().plan.steps?.[now().i]?.id;if(c&&c!=was)show(was=c)},100)}if(S.view=='watch')decisions()}
+function seek(t){if(t!=null)S.t=Math.max(0,Math.min(run().end,t));memory();light();decisions()}
+function track(e){const r=$('#track').getBoundingClientRect();seek((e.clientX-r.left)/r.width*run().end)}
+$('#dec').addEventListener('pointerdown',e=>{if(e.target.closest('#track')){roll(false);track(e);const m=v=>track(v),u=()=>{removeEventListener('pointermove',m);removeEventListener('pointerup',u)};addEventListener('pointermove',m);addEventListener('pointerup',u)}});
+$('#dec').addEventListener('keydown',e=>{if(e.target.id=='track'&&/Arrow(Left|Right)/.test(e.key)){e.preventDefault();roll(false);seek(S.t+(e.key=='ArrowLeft'?-.2:.2))}});
+$('#dec').onclick=e=>{if(e.target.closest('#roll'))return roll(!S.playing);const l=e.target.closest('[data-log]');if(l){const x=run().log[l.dataset.log];roll(false);seek(x.t);if(x.id&&node(x.id))show(x.id)}};
+function setView(v){if(v=='edit')roll(false);S.view=v;close();render()}
+
+/* ---- Problems, the window every editor shares ---- */
+const PB={tab:'Project',q:'',open:null};
+function problems(){const W=$('#prob'),all=H.check(B()),shown=PB.tab=='Project'?all.map((p,i)=>({...p,k:p.id+p.text})).filter(p=>(p.text+p.why).toLowerCase().includes(PB.q.toLowerCase())):[];W.hidden=!S.prob;
+ const er=all.filter(p=>p.lvl=='err').length;$('#probBtn').innerHTML=`<span style="color:${er?'var(--red)':all.length?'var(--amber)':'var(--mut)'}">${ic('triangle-alert')}</span>${all.length?`<span class="cnt">${all.length}</span>`:''}`;$('#probBtn').title=`${er} Errors, ${all.length-er} Warnings`;$('#probBtn').classList.toggle('on',S.prob);
+ if(!S.prob)return;if(!W.style.left){const c=$('.work').children[1];W.style.width=c.clientWidth-20+'px';W.style.height='300px';W.style.left=c.offsetLeft+10+'px';W.style.top=$('#app').clientHeight-340+'px'}
+ W.innerHTML=`<div class="wt">Problems<span class="sp"></span><button class="ic" id="pbX" aria-label="Close">${ic('close')}</button></div><div class="ph">${['Code','Performance','Project','Editor'].map(t=>`<button class="t ${PB.tab==t?'on':''}" data-pt="${t}">${t}${t=='Project'&&all.length?`<span>${all.length}</span>`:''}</button>`).join('')}<span class="sp"></span><input id="pbQ" placeholder="Search" aria-label="Search problems" value="${esc(PB.q)}"></div><div class="scroll">${shown.length?`<div class="pg"><span class="dot" style="background:var(--red)"></span>Behavior: guard.behavior<span class="mut" style="font-weight:400">${shown.length}</span></div>`+shown.map(p=>`<div class="pi new ${p.lvl} ${PB.open==p.k?'open':''}"><button data-pi="${esc(p.k)}" aria-expanded="${PB.open==p.k}">${ic('triangle-alert')}${esc(p.text)}</button>${PB.open==p.k?`<div class="d"><span>${esc(p.why)}</span><div class="row" style="gap:6px"><button class="out" data-show="${p.id}">Show the card</button>${p.fix?`<button class="out" data-fix="${p.fix[0]}:${p.id}">${p.fix[1]}</button>`:''}</div></div>`:''}</div>`).join(''):`<div class="gh" style="padding:40px;text-align:center">${PB.q?'Nothing matches':PB.tab=='Project'?'The project is healthy':'Nothing here'}</div>`}</div>`}
+$('#prob').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(b.id=='pbX'){S.prob=false;return problems()}if(d.pt){PB.tab=d.pt;return problems()}
+ if(d.pi){PB.open=PB.open==d.pi?null:d.pi;problems();if(PB.open)look(H.check(B()).find(p=>p.id+p.text==PB.open).id);return}
+ if(d.show)return look(d.show);
+ if(d.fix){const [a,id]=d.fix.split(':');if(a=='del')remove(id);if(a=='unlim')edit(n=>{delete n[id].limits});if(a=='addm')edit(n=>{const k=fresh(n,'c');n[k]={kind:'method',name:'New Method',conditions:[],children:[]};n[id].children.push(k)})}};
+/* Show a card in the part of the canvas the window leaves free. */
+function look(id){select(id);const q=S.at[id],W=$('#prob'),free=S.prob?Math.max(90,W.offsetTop-$('.work').offsetTop-30):cv.clientHeight;S.x=cv.clientWidth/2-(q.x+q.w/2)*S.z;S.y=Math.min(free,cv.clientHeight)/2-(q.y+q.h/2)*S.z;view()}
+$('#prob').oninput=e=>{PB.q=e.target.value;problems();const q=$('#pbQ');q.focus();q.setSelectionRange(PB.q.length,PB.q.length)};
+$('#prob').onpointerdown=e=>{if(!e.target.closest('.wt')||e.target.closest('button'))return;const W=$('#prob'),x=e.clientX-W.offsetLeft,y=e.clientY-W.offsetTop,m=v=>{W.style.left=Math.max(0,Math.min($('#app').clientWidth-W.offsetWidth,v.clientX-x))+'px';W.style.top=Math.max(0,Math.min($('#app').clientHeight-40,v.clientY-y))+'px'},u=()=>{removeEventListener('pointermove',m);removeEventListener('pointerup',u)};addEventListener('pointermove',m);addEventListener('pointerup',u)};
+
+/* ---- the bars ---- */
+function bar(){const f=F(),all=H.check(B()),p=all[0],w=S.view=='watch';
+ $('#dirty').style.visibility=f.dirty?'':'hidden';$('#save').disabled=!f.dirty;$('#undo').disabled=!f.undo.length;$('#redo').disabled=!f.redo.length;
+ $('#status').innerHTML=p?`<button data-look="${p.id}" style="color:${p.lvl=='err'?'#f87171':'var(--amber)'}">${esc((p.lvl=='err'?'Does not run: ':'')+p.text)}</button>`:'<span>Ready to run</span>';
+ $('#who span').textContent=(w?'Watching: ':'Watch: ')+S.who;$('#who').classList.toggle('on',w);$$('[data-view]').forEach(b=>{b.classList.toggle('on',b.dataset.view==S.view);b.setAttribute('aria-pressed',b.dataset.view==S.view)});
+ $('#play').disabled=w;$('#pause').disabled=$('#stop').disabled=!w;
+ const k=S.kase??-1;$('#case').innerHTML='<option value="-1">Try a case…</option>'+CASES.map((c,i)=>`<option value="${i}" ${i==k?'selected':''}>${i+1}. ${c[0]}</option>`).join('');
+ const at=S.file=='draft'?'problems':w?'watch':S.sel==H.network(B())?'try':'edit';$$('[data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go==at))}
+function render(){bar();decisions();memory();nodes();canvas();props();problems()}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;$('#toasts').append(e);setTimeout(()=>e.remove(),2800)}
+
+const GO={
+ edit(){S.sel='u1';render();frame(['m5','u1','s9','u2','m6','u3','s11'],.85,.6)},
+ try(){S.sel=H.network(B());if(S.kase==null||S.kase<0){S.kase=3;S.trial={...CASES[3][1]}}render();frame(['n1','t2','m4','m45','m5','m6'],.85,.62);const b=$('#props');b.scrollTop=$('#props .try').offsetTop-b.offsetTop-4},
+ watch(){S.view='watch';S.sel='m9';S.t=RUNS[S.who][2];render();const q=now().plan.steps?.[now().i];frame(['t3','m8','m9','s14','s15','s16','s17'],.85,.5);if(q)show(q.id)},
+ problems(){S.file='draft';S.prob=true;PB.tab='Project';PB.q='';render();const p=H.check(B()).find(p=>p.id=='u3')||H.check(B())[0];S.z=.8;if(p){PB.open=p.id+p.text;problems();look(p.id)}}};
+function open(k){if(!GO[k])k='edit';roll(false);close();S.file='guard';S.view='edit';S.prob=false;for(const id of ['u1','m9'])if(k!='problems'&&!files.guard.B.nodes[id])files.guard=file(H.guard());S.run=null;if(location.hash.slice(1)!=k)history.replaceState(null,'','#'+k);GO[k]()}
+$('#case').onchange=e=>{const i=+e.target.value;S.kase=i;S.trial=i<0?{}:{...CASES[i][1]};open('try')};
+$('#mark').onchange=e=>document.body.classList.toggle('mark',e.target.checked);
+$('#save').onclick=()=>{F().dirty=false;bar();toast('Saved guard.behavior')};$('#undo').onclick=()=>step('undo','redo');$('#redo').onclick=()=>step('redo','undo');
+$('#add').onclick=e=>{e.stopPropagation();picker()};$('#frame').onclick=()=>frame(Object.keys(S.at));
+let hit=-1;$('#find').oninput=e=>{S.find=e.target.value;hit=-1;canvas()};$('#find').onkeydown=e=>{if(e.key!='Enter')return;const a=$$('.c.hit');if(a.length){hit=(hit+1)%a.length;select(a[hit].dataset.c,true)}};
+$('#play').onclick=()=>open('watch');$('#stop').onclick=()=>setView('edit');$('#pause').onclick=()=>roll(!S.playing);
+$('#who').onclick=e=>{e.stopPropagation();const was=$('#whoPop');close();if(was)return;const p=document.createElement('div'),r=$('#who').getBoundingClientRect(),a=$('#app').getBoundingClientRect();p.className='pop';p.id='whoPop';p.style.cssText=`left:${r.left-a.left}px;top:${r.bottom-a.top+4}px`;p.innerHTML=(S.view=='watch'?'<button data-who="">Stop watching</button><hr>':'')+Object.keys(RUNS).map(w=>`<button data-who="${w}">${w}</button>`).join('');$('#app').append(p)};
+document.addEventListener('click',e=>{const q=s=>e.target.closest(s);let b;
+ if(b=q('[data-go]'))return open(b.dataset.go);if(b=q('[data-view]'))return b.dataset.view=='watch'&&S.view!='watch'?(S.file=='guard'?GO.watch():setView('watch')):setView(b.dataset.view);
+ if((b=q('[data-who]'))){if(!b.dataset.who)return setView('edit');S.who=b.dataset.who;S.run=null;S.t=RUNS[S.who][2];roll(false);return setView('watch')}
+ if(b=q('[data-add]')){const [k,g]=b.dataset.add.split(':');close();return insert(k,g)}
+ if(b=q('[data-mem]'))return select('mem:'+b.dataset.mem);if(b=q('[data-look]'))return look(b.dataset.look);
+ if(q('#addMem')){edit((n,b)=>{let i=1;while(b.memory.some(v=>v.id=='v'+i))i++;b.memory.push({id:'v'+i,name:'New value',type:'yes_no',def:false});S.sel='mem:v'+i});return}
+ if(!q('.pop'))close()});
+$('#nodes').addEventListener('input',e=>{S.nodeQ=e.target.value;nodes()});
+$('#props').addEventListener('change',e=>{const i=e.target.dataset.h;if(i!=null)on[i](e.target.value)});
+$('#props').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)on[b.dataset.k]()});
+addEventListener('keydown',e=>{const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();if(e.key=='Escape')close();if(!c||/INPUT|SELECT/.test(e.target.tagName))return;if(k=='z'||k=='y'){e.preventDefault();k=='y'||e.shiftKey?step('redo','undo'):step('undo','redo')}if(k=='s'){e.preventDefault();if(F().dirty)$('#save').click()}});
+addEventListener('hashchange',()=>open(location.hash.slice(1)));addEventListener('resize',()=>{$('#prob').style.left='';problems()});
+open(location.hash.slice(1)||'edit');
+}
+</script>
+</body>
+</html>
